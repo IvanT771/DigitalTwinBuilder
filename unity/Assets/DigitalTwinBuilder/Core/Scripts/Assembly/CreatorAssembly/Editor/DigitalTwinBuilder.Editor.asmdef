@@ -1,0 +1,22 @@
+{
+  "name": "DigitalTwinBuilder.Editor",
+  "rootNamespace": "DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor",
+  "references": [
+    "DigitalTwinBuilder.Runtime",
+    "DigitalTwinBuilder.AssemblyAnalysis.Editor",
+    "XNode",
+    "XNodeEditor",
+    "Unity.XR.Interaction.Toolkit"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software or its benchmark artifacts, please cite it as below."
+title: "DigitalTwinBuilder: deterministic Unity authoring for assembly-scene drafts"
+type: software
+authors:
+  - family-names: "Knyazev"
+    given-names: "Ivan Vasilievich"
+version: 0.1.0
+date-released: 2026-08-10
+license: MIT
+repository-code: "https://github.com/IvanT771/DigitalTwinBuilder"
+abstract: >-
+  A Unity editor pipeline that analyzes a structured assembly scene, groups
+  valid part instances into deterministic types, creates markers and assets,
+  and validates an editable type-level assembly graph.
+keywords:
+  - Unity
+  - digital twin authoring
+  - assembly graph
+  - reproducible benchmark

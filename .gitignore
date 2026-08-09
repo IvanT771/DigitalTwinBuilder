@@ -1,0 +1,64 @@
+# Legacy working copies kept locally while the Unity Editor is open
+/Project/
+/Статья/
+
+# Private manuscript; never publish article sources, reviews or PDF
+/paper/
+
+# Unity-generated state
+/unity/[Ll]ibrary/
+/unity/[Tt]emp/
+/unity/[Oo]bj/
+/unity/[Ll]ogs/
+/unity/[Uu]ser[Ss]ettings/
+/unity/[Rr]ecordings/
+/unity/[Bb]uild/
+/unity/[Bb]uilds/
+/unity/MemoryCaptures/
+/unity/BenchmarkResults/
+
+# Assets with unconfirmed redistribution rights
+/unity/Assets/DigitalTwinBuilder/Samples/Demo/
+/unity/Assets/DigitalTwinBuilder/Samples/LegacyPrivateSample/
+/unity/Assets/DigitalTwinBuilder/Extensions/QuickOutline/
+
+# Generated Unity/IDE files
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.idea/
+.vscode/
+
+# Local builds and logs
+/build/
+*.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# LaTeX build artifacts outside the private manuscript directory
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# OS noise
+.DS_Store
+Thumbs.db
+Desktop.ini

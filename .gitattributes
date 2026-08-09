@@ -1,0 +1,25 @@
+* text=auto
+*.cs text eol=lf
+*.asmdef text eol=lf
+*.asmref text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.tex text eol=lf
+*.csv text eol=lf
+*.ps1 text eol=crlf
+*.prefab text eol=lf whitespace=-trailing-space
+*.unity text eol=lf whitespace=-trailing-space
+*.asset text eol=lf whitespace=-trailing-space
+*.mesh text eol=lf whitespace=-trailing-space
+*.meta text eol=lf whitespace=-trailing-space
+
+# Preserve Unity-generated YAML and legacy source formatting. Unity commonly
+# serializes empty values with a trailing space; changing it creates noisy,
+# reference-risking diffs without improving runtime behavior.
+unity/** whitespace=-trailing-space,-space-before-tab
+
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.fbx binary

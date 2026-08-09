@@ -1,0 +1,24 @@
+{
+  "name": "DigitalTwinBuilder.AssemblyAnalysis.Editor.Tests",
+  "rootNamespace": "DigitalTwinBuilder.Tests.Editor",
+  "references": [
+    "DigitalTwinBuilder.Runtime",
+    "DigitalTwinBuilder.Editor",
+    "DigitalTwinBuilder.AssemblyAnalysis.Editor",
+    "XNode"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

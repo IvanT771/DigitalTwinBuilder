@@ -1,0 +1,12 @@
+{
+    "Benchmark": "analysis",
+    "GeneratedAtUtc": "2026-08-09T22:27:48.8455243Z",
+    "UnityVersion": "6000.3.9f1",
+    "OperatingSystem": "Windows 11  (10.0.26200)",
+    "Processor": "AMD Ryzen 5 9600X 6-Core Processor ",
+    "RandomSeed": 20260810,
+    "WarmupRuns": 5,
+    "MeasuredRuns": 50,
+    "FixturePath": "Assets/DigitalTwinBuilder/PublicFixtures/SyntheticAssembly.prefab",
+    "FixtureSha256": "f377457209de73a0b29d2b366055339b57f73c1b0a1626e6c65a39d80bb93ea5"
+}

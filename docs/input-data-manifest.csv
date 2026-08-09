@@ -1,0 +1,4 @@
+id,path_or_name,sha256,instances,types,units,coordinate_system,license,availability,purpose
+public-synthetic-prefab,unity/Assets/DigitalTwinBuilder/PublicFixtures/SyntheticAssembly.prefab,f377457209de73a0b29d2b366055339b57f73c1b0a1626e6c65a39d80bb93ea5,6,3,Unity units interpreted as metres,left-handed Y-up Z-forward,MIT,public,clean-clone analysis and end-to-end fixture
+public-synthetic-mesh,unity/Assets/DigitalTwinBuilder/PublicFixtures/SyntheticPart.mesh,427bfcfca2a5c791cf9a2c346d705befdc86cd9df9394a8a416f6b9ee9f97bbd,6,3,Unity units interpreted as metres,left-handed Y-up Z-forward,MIT,public,project-owned geometry used by public fixture
+private-drone,SM_Drone2.fbx,4480d086c0901e7d3419799bcde3a01acf15694075e0ab7d6027e631e402dde8,258,48,Unity units interpreted as metres,left-handed Y-up Z-forward,unconfirmed,not distributed,single-case controlled benchmark; raw results only

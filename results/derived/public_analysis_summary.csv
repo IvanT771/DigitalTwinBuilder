@@ -1,0 +1,6 @@
+scenario,strategy,repetitions,instances,truth_types,predicted_types,pairwise_f1,ari,median_us,ci95_low_us,ci95_high_us,median_allocated_bytes,issues
+synthetic_fixture,Combined,50,6,3,3,1.00000000,1.00000000,119.900000,119.250000,120.350000,0,0
+synthetic_fixture,GeometrySignature,50,6,3,1,0.33333333,0.00000000,110.350000,109.900000,111.000000,0,0
+synthetic_fixture,HierarchyAndName,50,6,3,3,1.00000000,1.00000000,151.000000,150.600000,151.700000,0,0
+synthetic_fixture,SemanticAttributes,50,6,3,3,1.00000000,1.00000000,119.600000,119.000000,120.100000,0,0
+synthetic_fixture,SharedMeshOnly,50,6,3,1,0.33333333,0.00000000,112.350000,111.900000,113.600000,0,0

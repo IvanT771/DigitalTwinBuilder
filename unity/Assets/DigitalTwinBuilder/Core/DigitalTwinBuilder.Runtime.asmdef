@@ -1,0 +1,19 @@
+{
+  "name": "DigitalTwinBuilder.Runtime",
+  "rootNamespace": "DigitalTwinBuilder",
+  "references": [
+    "XNode",
+    "Unity.TextMeshPro",
+    "Unity.XR.Interaction.Toolkit",
+    "Unity.ugui"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
