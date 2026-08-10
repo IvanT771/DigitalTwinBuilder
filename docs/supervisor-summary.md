@@ -87,5 +87,6 @@ prefab, соблюдены мощности `n` маркеров, `n` сокет
 ## Публикация
 
 Публичный репозиторий: [IvanT771/DigitalTwinBuilder](https://github.com/IvanT771/DigitalTwinBuilder).
-Постоянная ссылка на проверенный commit добавляется в статью после публикации
-этого набора исправлений. Текст статьи в commit не входит.
+Проверенный код и данные: [commit b3ef555](https://github.com/IvanT771/DigitalTwinBuilder/tree/b3ef55577ff48a436fd1caa05865fa5c958cccbc).
+Интеграция в `main`: [draft PR 2](https://github.com/IvanT771/DigitalTwinBuilder/pull/2).
+Текст статьи и PDF в commit не входят.
