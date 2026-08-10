@@ -1,0 +1,9 @@
+stage,unit,actions_per_unit,unit_count,description
+project_setup,model,16,1,Create graph and output containers; attach and link template/base components; save root prefabs
+hierarchy_navigation,extra_depth_level,1,hierarchy_depth_minus_1,Expand the nested hierarchy needed to reach model objects
+instance_configuration,instance,16,n,Select object; add and assign DetailMarker; create/link installation connector and movable detail
+type_configuration,type,11,t,Create Detail asset; graph node; references; connector and detail prefabs
+graph_connection,edge,1,t_minus_1,Connect adjacent type nodes in the draft chain
+instance_verification,instance,3,n,Inspect marker type; connector type; movable detail reference
+graph_verification,type_and_edge,1,2t_minus_1,Inspect type nodes and graph connections
+assisted_workflow,model,7,1,Click Tools; choose DigitalTwinBuilder; assign the 3D model; run preflight; start generation; select the output folder; confirm the folder

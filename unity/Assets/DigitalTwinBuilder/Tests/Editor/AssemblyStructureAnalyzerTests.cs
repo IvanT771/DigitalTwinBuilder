@@ -337,6 +337,37 @@ namespace DigitalTwinBuilder.Tests.Editor
         }
 
         [Test]
+        public void EndToEndGeneration_NestedHierarchyCreatesConnectorPrefabForEveryType()
+        {
+            var root = SyntheticAssemblyFixtureFactory.CreateInMemory();
+            var levelOne = new GameObject("LevelOne");
+            var levelTwo = new GameObject("LevelTwo");
+            levelOne.transform.SetParent(root.transform, false);
+            levelTwo.transform.SetParent(levelOne.transform, false);
+            var parts = root.GetComponentsInChildren<MeshFilter>(true)
+                .Select(filter => filter.transform)
+                .ToArray();
+            foreach (var part in parts)
+                part.SetParent(levelTwo.transform, true);
+
+            try
+            {
+                var graph = CreateGraph();
+                var result = Build(root, graph, true);
+
+                Assert.That(result.Succeeded, Is.True, FormatErrors(result));
+                var connectorPrefabs = AssetDatabase.FindAssets(
+                    "t:Prefab",
+                    new[] { TestOutputRoot + "/Connectors" });
+                Assert.That(connectorPrefabs.Length, Is.EqualTo(result.AnalysisReport.Groups.Count));
+            }
+            finally
+            {
+                SyntheticAssemblyFixtureFactory.DestroyInMemory(root);
+            }
+        }
+
+        [Test]
         public void RuntimeAssembly_DoesNotReferenceUnityEditor()
         {
             var referencedAssemblies = typeof(AssemblyGraph).Assembly.GetReferencedAssemblies();

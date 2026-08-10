@@ -18,7 +18,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $projectPath "ProjectSettings\Projec
 }
 
 New-Item -ItemType Directory -Force -Path $reportDirectory | Out-Null
-& $UnityPath -batchmode -nographics -quit `
+& $UnityPath -batchmode -nographics `
     -projectPath $projectPath `
     -runTests -testPlatform EditMode `
     -testResults $reportPath `

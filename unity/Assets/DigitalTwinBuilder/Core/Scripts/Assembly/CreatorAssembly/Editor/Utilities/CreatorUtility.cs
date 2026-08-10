@@ -104,12 +104,13 @@ namespace DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor.Utilities
         public static List<DetailConnector> GenerateDetailConnectors(GameObject rootDetail, GameObject parentDetail)
         {
             var connectors = new List<DetailConnector>();
-            for (var index = 0; index < rootDetail.transform.childCount; index++)
-            {
-                if (!rootDetail.transform.GetChild(index).TryGetComponent<DetailMarker>(out var marker) ||
-                    marker.IsParentPart)
-                    continue;
+            var markers = rootDetail.GetComponentsInChildren<DetailMarker>(true)
+                .Where(marker => marker.gameObject != rootDetail && !marker.IsParentPart)
+                .OrderBy(marker => marker.PartId, System.StringComparer.Ordinal)
+                .ToArray();
 
+            foreach (var marker in markers)
+            {
                 var connector = CreateConnector(marker);
                 connector.transform.SetParent(parentDetail.transform);
                 connectors.Add(connector);

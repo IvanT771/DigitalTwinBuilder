@@ -64,22 +64,25 @@ written to `results/test-reports/editmode-tests.log`.
 
 ## Benchmarks and raw-data analysis
 
-Run the public analysis and end-to-end benchmarks, then recompute aggregates:
+Run the public grouping, end-to-end and authoring-effort benchmarks, then
+recompute aggregates:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-benchmark.ps1
 python ./scripts/analyze-results.py --raw results/raw --output results/derived
 ```
 
-The analysis benchmark measures grouping only in microseconds. The end-to-end
-benchmark separately measures preflight, asset/prefab generation and graph
-validation in milliseconds. Every scenario has five warmups and 50 recorded
-runs. Raw CSV, seed, versions, assignments and bootstrap settings are retained.
+The grouping benchmark measures analysis only. The end-to-end benchmark
+measures preflight, asset/prefab generation and graph validation. The primary
+authoring-effort benchmark measures full generation for 10-258 objects and
+hierarchy depths 1-12, and pairs those measurements with an explicit manual UI
+action protocol. Raw CSV, run parameters, versions and bootstrap settings are
+retained.
 
-The private drone FBX is not distributed because its redistribution rights are
-unconfirmed. Its SHA-256 and raw measurements are published for provenance;
-the public six-instance/three-type fixture is the clean-clone reproducibility
-target. See [reproducibility notes](docs/reproducibility.md) and the
+The exact auxiliary transport-object model is not distributed because its
+redistribution rights are unconfirmed. The public fixture and synthetic model
+generator are the clean-clone reproducibility targets. See
+[reproducibility notes](docs/reproducibility.md) and the
 [input manifest](docs/input-data-manifest.csv).
 
 ## Standalone build
@@ -94,12 +97,16 @@ workflow; the player contains only runtime interaction components.
 
 ## Known limitations
 
-- one private drone case is evidence only for the stated controlled benchmark;
+- the 2-5 second manual-action duration is an engineering assumption, not a
+  user timing study;
+- the auxiliary transport-object case does not establish multi-product
+  generality;
 - grouping is heuristic when different engineering roles share all observed
   geometry/name/material features;
 - the graph validates structure, reachability and cycles, not physical
   assemblability, tool access or optimal order;
-- active user time and finished-scene quality have not been measured;
+- observed user error rates, correction iterations and finished-object quality
+  have not been measured;
 - physical telemetry and bidirectional synchronization are out of scope.
 
 Code is licensed under MIT. Asset/package exceptions are listed in
