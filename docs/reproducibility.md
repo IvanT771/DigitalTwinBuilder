@@ -5,9 +5,8 @@
 The primary public target is the synthetic authoring-effort generator. It
 creates controlled 3D models with 10-258 objects and hierarchy depths 1-12 and
 measures the full editor generation cycle. A separate six-instance, three-type
-fixture covers grouping and compact end-to-end checks. The exact auxiliary
-transport-object model is not redistributed, so only the synthetic experiments
-are independently runnable from a clean clone.
+fixture covers grouping and compact end-to-end checks. These public synthetic
+inputs are independently runnable from a clean clone.
 
 ## Environment
 
@@ -33,10 +32,11 @@ benchmarks.
 4. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File
    .\scripts\run-benchmark.ps1`.
 5. Independently run `python ./scripts/analyze-results.py`.
-6. Compare `results/derived/benchmark-summary.json`; 50/50 compact end-to-end
+6. Confirm that the generated NUnit XML contains 24 passed and 0 failed tests.
+7. Compare `results/derived/benchmark-summary.json`; 50/50 compact end-to-end
    runs and all 70 authoring-effort runs must succeed. The authoring series must
    cover 10-258 objects and depths 1, 3, 5, 8 and 12.
-7. Optionally run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+8. Optionally run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File
    .\scripts\build-player.ps1` to check runtime/editor separation.
 
 ## Artifact meanings
@@ -46,22 +46,23 @@ benchmarks.
 - `*_metadata.json`: versions, fixture checksum, seed and run counts;
 - `public_manual_action_protocol.csv`: explicit manual and assisted UI actions;
 - `authoring_effort_summary.csv`: full-cycle medians and calculated time ranges;
-- `drone_analysis_summary.csv`: median, bootstrap CI, F1 and ARI by scenario;
-- `drone_scaling_summary.csv`: prefix timing summaries;
 - `benchmark-summary.json`: machine-readable consolidated results.
 
-F1 and ARI are recomputed from assignments. Confidence intervals are percentile
-bootstrap intervals for the median. The analysis script uses only the Python
-standard library and deterministic per-group seeds.
+Confidence intervals are percentile bootstrap intervals for the median. The
+analysis script uses only the Python standard library and deterministic
+per-group seeds.
 
 ## Input and failure policy
 
 The analyzer enumerates `MeshFilter` descendants. A part is admissible only if
 the mesh is non-null and non-empty, a renderer is present, the object is active,
-and all transform values are finite. Unsupported skinned/LOD input is blocking.
-Admissible instances receive stable IDs; invalid candidates are excluded before
-type grouping and asset generation. The generation contract fails before
-writing output if blocking issues remain.
+and all transform values are finite. Missing geometry/renderers and inactive
+parts are excluded with warnings. Unsupported skinned/LOD input, skew,
+non-uniform world scale, a negative transform determinant and non-finite
+transforms are blocking. The generation contract fails before writing output if
+blocking issues remain. A successful run validates exactly `n` markers, `n`
+socket connectors, `n` connectable details, `3t+3` generated asset paths and
+all serialized references.
 
 ## Interpretation boundary
 

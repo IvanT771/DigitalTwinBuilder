@@ -185,16 +185,22 @@ def aggregate_authoring_effort(raw_path: Path) -> list[dict[str, object]]:
         median, ci_low, ci_high = bootstrap_median_ci(
             durations, f"authoring/{instances}/{types}/{hierarchy_depth}"
         )
-        manual_actions = 19 * instances + 14 * types + hierarchy_depth + 13
+        hierarchy_expansions = hierarchy_depth - 1
+        manual_actions = 19 * instances + 14 * types + hierarchy_expansions + 14
         result.append(
             {
                 "scenario": rows[0]["scenario"],
                 "instances": instances,
                 "types": types,
                 "hierarchy_depth": hierarchy_depth,
+                "hierarchy_expansions": hierarchy_expansions,
                 "repetitions": len(rows),
                 "successes": sum(int(row["success"]) for row in rows),
+                "markers": int(rows[0]["markers"]),
+                "sockets": int(rows[0]["sockets"]),
+                "connectable_details": int(rows[0]["connectable_details"]),
                 "created_assets": int(rows[0]["created_assets"]),
+                "valid_references": int(rows[0]["valid_references"]),
                 "median_generation_ms": f"{median:.6f}",
                 "ci95_low_ms": f"{ci_low:.6f}",
                 "ci95_high_ms": f"{ci_high:.6f}",

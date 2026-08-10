@@ -110,6 +110,11 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
                 RandomSeed = RandomSeed,
                 WarmupRuns = warmups,
                 MeasuredRuns = repetitions,
+                UniqueConditions = benchmark == "authoring_effort" ? 10 : 0,
+                SharedCondition = benchmark == "authoring_effort" ? "objects_100_depth_03" : null,
+                HierarchyTopology = benchmark == "authoring_effort"
+                    ? "A shared chain of q=h-1 nested containers with every part under the terminal container"
+                    : null,
                 FixturePath = SyntheticAssemblyFixtureFactory.FixturePrefabPath,
                 FixtureSha256 = Sha256(fixtureAbsolutePath)
             };
@@ -161,7 +166,9 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
                 for (var warmup = 0; warmup < WarmupRuns; warmup++)
                     Execute(root, graph);
 
-                var raw = new StringBuilder("scenario,repetition,duration_ms,instances,types,nodes,edges,created_assets,errors,success\n");
+                var raw = new StringBuilder(
+                    "scenario,repetition,duration_ms,instances,types,markers,sockets,connectable_details," +
+                    "created_assets,valid_references,nodes,edges,errors,success\n");
                 for (var repetition = 0; repetition < MeasuredRuns; repetition++)
                 {
                     var stopwatch = Stopwatch.StartNew();
@@ -174,9 +181,15 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
                         AnalysisBenchmark.Format(stopwatch.Elapsed.TotalMilliseconds),
                         (result.AnalysisReport?.Parts.Count ?? 0).ToString(CultureInfo.InvariantCulture),
                         (result.AnalysisReport?.Groups.Count ?? 0).ToString(CultureInfo.InvariantCulture),
+                        (result.OutputValidation?.MarkerCount ?? 0).ToString(CultureInfo.InvariantCulture),
+                        (result.OutputValidation?.SocketCount ?? 0).ToString(CultureInfo.InvariantCulture),
+                        (result.OutputValidation?.ConnectableDetailCount ?? 0).ToString(CultureInfo.InvariantCulture),
+                        result.CreatedAssetPaths.Count.ToString(CultureInfo.InvariantCulture),
+                        result.OutputValidation != null &&
+                        result.OutputValidation.EveryInstanceHasOneType &&
+                        result.OutputValidation.HasValidSerializedReferences ? "1" : "0",
                         (result.GraphValidation?.NodeCount ?? 0).ToString(CultureInfo.InvariantCulture),
                         (result.GraphValidation?.EdgeCount ?? 0).ToString(CultureInfo.InvariantCulture),
-                        result.CreatedAssetPaths.Count.ToString(CultureInfo.InvariantCulture),
                         result.Errors.Count(error => error.IsBlocking).ToString(CultureInfo.InvariantCulture),
                         result.Succeeded ? "1" : "0"
                     }).AppendLine();
@@ -249,7 +262,8 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
         public static void Run()
         {
             var raw = new StringBuilder(
-                "scenario,instances,types,hierarchy_depth,repetition,duration_ms,created_assets,nodes,edges,success\n");
+                "scenario,instances,types,hierarchy_depth,repetition,duration_ms,markers,sockets," +
+                "connectable_details,created_assets,valid_references,nodes,edges,success\n");
             var summary = new StringBuilder(
                 "scenario,instances,types,hierarchy_depth,median_duration_ms,min_duration_ms,max_duration_ms," +
                 "manual_ui_actions,manual_time_low_s,manual_time_high_s,assisted_ui_actions," +
@@ -314,7 +328,12 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
                         hierarchyDepth.ToString(CultureInfo.InvariantCulture),
                         repetition.ToString(CultureInfo.InvariantCulture),
                         AnalysisBenchmark.Format(durations[repetition]),
+                        result.OutputValidation.MarkerCount.ToString(CultureInfo.InvariantCulture),
+                        result.OutputValidation.SocketCount.ToString(CultureInfo.InvariantCulture),
+                        result.OutputValidation.ConnectableDetailCount.ToString(CultureInfo.InvariantCulture),
                         result.CreatedAssetPaths.Count.ToString(CultureInfo.InvariantCulture),
+                        result.OutputValidation.EveryInstanceHasOneType &&
+                        result.OutputValidation.HasValidSerializedReferences ? "1" : "0",
                         result.GraphValidation.NodeCount.ToString(CultureInfo.InvariantCulture),
                         result.GraphValidation.EdgeCount.ToString(CultureInfo.InvariantCulture),
                         "1"
@@ -364,11 +383,18 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
             if (!result.Succeeded)
                 throw new InvalidOperationException(string.Join("\n", result.Errors.Select(error => error.Message)));
             if (result.AnalysisReport.Parts.Count != expectedInstances ||
-                result.AnalysisReport.Groups.Count != expectedTypes)
+                result.AnalysisReport.Groups.Count != expectedTypes ||
+                result.OutputValidation == null ||
+                result.OutputValidation.MarkerCount != expectedInstances ||
+                result.OutputValidation.SocketCount != expectedInstances ||
+                result.OutputValidation.ConnectableDetailCount != expectedInstances ||
+                result.OutputValidation.ExpectedAssetCount != 3 * expectedTypes + 3 ||
+                result.OutputValidation.AssetCount != 3 * expectedTypes + 3 ||
+                !result.OutputValidation.EveryInstanceHasOneType ||
+                !result.OutputValidation.HasValidSerializedReferences)
             {
                 throw new InvalidOperationException(
-                    $"Unexpected benchmark result: expected {expectedInstances} instances/{expectedTypes} types, " +
-                    $"received {result.AnalysisReport.Parts.Count}/{result.AnalysisReport.Groups.Count}.");
+                    $"Unexpected benchmark result for {expectedInstances} instances/{expectedTypes} types.");
             }
 
             return result;
@@ -442,7 +468,7 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
         {
             var output = new StringBuilder("stage,unit,actions_per_unit,unit_count,description\n");
             output.AppendLine("project_setup,model,16,1,Create graph and output containers; attach and link template/base components; save root prefabs");
-            output.AppendLine("hierarchy_navigation,extra_depth_level,1,hierarchy_depth_minus_1,Expand the nested hierarchy needed to reach model objects");
+            output.AppendLine("hierarchy_navigation,expanded_internal_node,1,q,Expand each actually visited internal node; q=h-1 only for the benchmark shared-chain topology");
             output.AppendLine("instance_configuration,instance,16,n,Select object; add and assign DetailMarker; create/link installation connector and movable detail");
             output.AppendLine("type_configuration,type,11,t,Create Detail asset; graph node; references; connector and detail prefabs");
             output.AppendLine("graph_connection,edge,1,t_minus_1,Connect adjacent type nodes in the draft chain");
@@ -494,6 +520,9 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
         public int RandomSeed;
         public int WarmupRuns;
         public int MeasuredRuns;
+        public int UniqueConditions;
+        public string SharedCondition;
+        public string HierarchyTopology;
         public string FixturePath;
         public string FixtureSha256;
     }

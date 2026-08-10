@@ -1,7 +1,7 @@
 # DigitalTwinBuilder
 
 DigitalTwinBuilder is a Unity editor pipeline for preparing a deterministic
-draft of an interactive assembly scene. It analyzes an `L1` Unity hierarchy,
+draft of an interactive assembly object. It analyzes an imported `L1` 3D model,
 groups valid mesh instances into part types, creates markers/prefabs and builds
 an editable type-level assembly graph with diagnostics.
 
@@ -29,18 +29,20 @@ textures. Unity MCP is optional development tooling and is not required.
 
 ## Input contract (`L1`)
 
-Select a root `GameObject` whose descendant parts use `MeshFilter` and
-`MeshRenderer`, have finite transforms and stable names/hierarchy. Empty or
-missing meshes, missing renderers, `SkinnedMeshRenderer` and LOD input are
-reported as blocking and are not generated. Negative/non-unit scales are
-reported as warnings. Re-run generation with the same input and settings to
-obtain the same stable identifiers and manifest.
+Select the root `GameObject` of an imported 3D model whose descendant parts use
+`MeshFilter` and `MeshRenderer`, have finite transforms and stable
+names/hierarchy. Empty or missing meshes, missing renderers and inactive parts
+are excluded from candidate groups with warnings. `SkinnedMeshRenderer`, LOD,
+skew, non-uniform world scale, negative transform determinant and non-finite
+transforms block the whole run before output is written. Re-run generation with
+the same admissible input and settings to obtain the same identifiers and
+manifest.
 
 ## Using the tool
 
 1. Open `unity/` in Unity 6000.3.9f1.
 2. Open `Tools > DigitalTwinBuilder`.
-3. Select the root of the `L1` assembly scene and a grouping strategy.
+3. Select the root of the imported `L1` 3D model and a grouping strategy.
 4. Review preflight counts (`instances`, `types`) and blocking/warning issues.
 5. Choose an output folder under `Assets` and an existing-output policy.
 6. Run generation and inspect the reported graph, manifest and created assets.
@@ -58,9 +60,9 @@ all tests. From PowerShell, with the Editor closed for this project:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-editmode-tests.ps1
 ```
 
-Success means a zero process exit code, `failed="0"` and at least one passed
-test in `results/test-reports/editmode-results.xml`. The detailed Unity log is
-written to `results/test-reports/editmode-tests.log`.
+Success means a zero process exit code and `24` passed, `0` failed tests in the
+newly generated `results/test-reports/editmode-results.xml`. The detailed Unity
+log is written to `results/test-reports/editmode-tests.log`.
 
 ## Benchmarks and raw-data analysis
 
@@ -79,9 +81,8 @@ hierarchy depths 1-12, and pairs those measurements with an explicit manual UI
 action protocol. Raw CSV, run parameters, versions and bootstrap settings are
 retained.
 
-The exact auxiliary transport-object model is not distributed because its
-redistribution rights are unconfirmed. The public fixture and synthetic model
-generator are the clean-clone reproducibility targets. See
+The public fixture and synthetic model generator are the clean-clone
+reproducibility targets. See
 [reproducibility notes](docs/reproducibility.md) and the
 [input manifest](docs/input-data-manifest.csv).
 
@@ -99,8 +100,7 @@ workflow; the player contains only runtime interaction components.
 
 - the 2-5 second manual-action duration is an engineering assumption, not a
   user timing study;
-- the auxiliary transport-object case does not establish multi-product
-  generality;
+- the synthetic inputs do not establish multi-product generality;
 - grouping is heuristic when different engineering roles share all observed
   geometry/name/material features;
 - the graph validates structure, reachability and cycles, not physical
