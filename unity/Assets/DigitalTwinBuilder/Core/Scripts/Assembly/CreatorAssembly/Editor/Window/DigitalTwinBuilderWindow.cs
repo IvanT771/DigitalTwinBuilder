@@ -10,6 +10,85 @@ using UnityEngine;
 
 namespace DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor.Window
 {
+    public sealed class DigitalTwinBuilderWorkflowResult
+    {
+        public AssemblyGenerationResult GenerationResult;
+        public string TemplatePath;
+        public GameObject TemplatePrefab;
+    }
+
+    /// <summary>
+    /// Полный машинный путь первой генерации после того, как пользователь
+    /// подтвердил выходной каталог в окне инструмента.
+    /// </summary>
+    public static class DigitalTwinBuilderWorkflow
+    {
+        public static DigitalTwinBuilderWorkflowResult GenerateNewDraft(
+            GameObject inputObject,
+            string outputRoot,
+            DetailGroupingStrategy strategy,
+            ExistingOutputPolicy outputPolicy)
+        {
+            if (inputObject == null)
+                throw new ArgumentNullException(nameof(inputObject));
+            if (string.IsNullOrWhiteSpace(outputRoot))
+                throw new ArgumentException("Output root is required.", nameof(outputRoot));
+
+            var templateFolder = CreatorUtility.CombineAssetPath(outputRoot, "AssemblyTemplate");
+            var dataFolder = CreatorUtility.CombineAssetPath(outputRoot, "AssemblyData");
+            var baseFolder = CreatorUtility.CombineAssetPath(outputRoot, "AssemblyBase");
+            var detailsFolder = CreatorUtility.CombineAssetPath(outputRoot, "Details");
+            var connectorsFolder = CreatorUtility.CombineAssetPath(outputRoot, "Connectors");
+            foreach (var folder in new[] { outputRoot, templateFolder, dataFolder, baseFolder, detailsFolder, connectorsFolder })
+                CreatorUtility.EnsureAssetFolder(folder);
+
+            var graphPath = CreatorUtility.CombineAssetPath(dataFolder, "AssemblyGraph.asset");
+            var graph = AssetDatabase.LoadAssetAtPath<AssemblyGraph>(graphPath);
+            if (graph == null)
+            {
+                graph = ScriptableObject.CreateInstance<AssemblyGraph>();
+                AssetDatabase.CreateAsset(graph, graphPath);
+            }
+
+            var templatePath = CreatorUtility.CombineAssetPath(templateFolder, "AssemblyTemplate.prefab");
+            graph.Initialize(detailsFolder, baseFolder, dataFolder, connectorsFolder, templatePath);
+
+            var workingRoot = UnityEngine.Object.Instantiate(inputObject);
+            workingRoot.name = inputObject.name;
+            var marker = workingRoot.GetComponent<TemplateAssemblyMarker>() ??
+                         workingRoot.AddComponent<TemplateAssemblyMarker>();
+            marker.AssemblyGraph = graph;
+
+            AssemblyGenerationResult generationResult;
+            GameObject templatePrefab = null;
+            try
+            {
+                generationResult = CreatorAssembly.BuildDraft(new AssemblyGenerationRequest
+                {
+                    InputRoot = workingRoot,
+                    AssemblyGraph = graph,
+                    GroupingStrategy = strategy,
+                    OutputPolicy = outputPolicy,
+                    GenerateAssets = true
+                });
+
+                if (generationResult.Succeeded)
+                    templatePrefab = PrefabUtility.SaveAsPrefabAsset(workingRoot, templatePath);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(workingRoot);
+            }
+
+            return new DigitalTwinBuilderWorkflowResult
+            {
+                GenerationResult = generationResult,
+                TemplatePath = templatePath,
+                TemplatePrefab = templatePrefab
+            };
+        }
+    }
+
     /// <summary>
     /// Управляемый рабочий путь: вход L1 -> preflight -> генерация -> проверка графа -> ассеты.
     /// </summary>
@@ -125,48 +204,14 @@ namespace DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor.Window
             if (string.IsNullOrEmpty(outputRoot))
                 return;
 
-            var templateFolder = CreatorUtility.CombineAssetPath(outputRoot, "AssemblyTemplate");
-            var dataFolder = CreatorUtility.CombineAssetPath(outputRoot, "AssemblyData");
-            var baseFolder = CreatorUtility.CombineAssetPath(outputRoot, "AssemblyBase");
-            var detailsFolder = CreatorUtility.CombineAssetPath(outputRoot, "Details");
-            var connectorsFolder = CreatorUtility.CombineAssetPath(outputRoot, "Connectors");
-            foreach (var folder in new[] { outputRoot, templateFolder, dataFolder, baseFolder, detailsFolder, connectorsFolder })
-                CreatorUtility.EnsureAssetFolder(folder);
-
-            var graphPath = CreatorUtility.CombineAssetPath(dataFolder, "AssemblyGraph.asset");
-            var graph = AssetDatabase.LoadAssetAtPath<AssemblyGraph>(graphPath);
-            if (graph == null)
-            {
-                graph = CreateInstance<AssemblyGraph>();
-                AssetDatabase.CreateAsset(graph, graphPath);
-            }
-
-            var templatePath = CreatorUtility.CombineAssetPath(templateFolder, "AssemblyTemplate.prefab");
-            graph.Initialize(detailsFolder, baseFolder, dataFolder, connectorsFolder, templatePath);
-
-            var workingRoot = Instantiate(_inputObject);
-            workingRoot.name = _inputObject.name;
-            var marker = workingRoot.GetComponent<TemplateAssemblyMarker>() ?? workingRoot.AddComponent<TemplateAssemblyMarker>();
-            marker.AssemblyGraph = graph;
-
-            try
-            {
-                _lastResult = CreatorAssembly.BuildDraft(new AssemblyGenerationRequest
-                {
-                    InputRoot = workingRoot,
-                    AssemblyGraph = graph,
-                    GroupingStrategy = _strategy,
-                    OutputPolicy = _outputPolicy,
-                    GenerateAssets = true
-                });
-
-                PrefabUtility.SaveAsPrefabAsset(workingRoot, templatePath);
-                _inputObject = AssetDatabase.LoadAssetAtPath<GameObject>(templatePath);
-            }
-            finally
-            {
-                DestroyImmediate(workingRoot);
-            }
+            var workflow = DigitalTwinBuilderWorkflow.GenerateNewDraft(
+                _inputObject,
+                outputRoot,
+                _strategy,
+                _outputPolicy);
+            _lastResult = workflow.GenerationResult;
+            if (workflow.TemplatePrefab != null)
+                _inputObject = workflow.TemplatePrefab;
         }
 
         private void GenerateFromExistingTemplate(TemplateAssemblyMarker existingMarker)

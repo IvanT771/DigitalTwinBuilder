@@ -2,6 +2,7 @@ using DigitalTwinBuilder.Core.Assembly.Analysis;
 using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Components;
 using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor;
 using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor.Utilities;
+using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor.Window;
 using DigitalTwinBuilder.Core.Assembly.GraphSystem;
 using NUnit.Framework;
 using System;
@@ -312,6 +313,35 @@ namespace DigitalTwinBuilder.Tests.Editor
         {
             AssetDatabase.DeleteAsset(TestOutputRoot);
             AssetDatabase.Refresh();
+        }
+
+        [Test]
+        public void FullWindowWorkflow_CreatesGraphTemplateAndCompleteOutput()
+        {
+            AssetDatabase.DeleteAsset(TestOutputRoot);
+            var root = SyntheticAssemblyFixtureFactory.CreateInMemory();
+            try
+            {
+                var workflow = DigitalTwinBuilderWorkflow.GenerateNewDraft(
+                    root,
+                    TestOutputRoot,
+                    DetailGroupingStrategy.Combined,
+                    ExistingOutputPolicy.ReplaceOwnedOutput);
+                var result = workflow.GenerationResult;
+
+                Assert.That(result.Succeeded, Is.True, FormatErrors(result));
+                Assert.That(workflow.TemplatePrefab, Is.Not.Null);
+                Assert.That(AssetDatabase.GetAssetPath(workflow.TemplatePrefab), Is.EqualTo(workflow.TemplatePath));
+                Assert.That(AssetDatabase.LoadAssetAtPath<AssemblyGraph>(
+                    TestOutputRoot + "/AssemblyData/AssemblyGraph.asset"), Is.Not.Null);
+                Assert.That(workflow.TemplatePrefab.GetComponent<TemplateAssemblyMarker>(), Is.Not.Null);
+                Assert.That(result.OutputValidation.AssetCount, Is.EqualTo(12));
+                Assert.That(File.Exists(result.ManifestPath), Is.True);
+            }
+            finally
+            {
+                SyntheticAssemblyFixtureFactory.DestroyInMemory(root);
+            }
         }
 
         [Test]

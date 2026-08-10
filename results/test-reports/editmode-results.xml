@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="25" result="Passed" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-10 14:07:11Z" end-time="2026-08-10 14:07:18Z" duration="6,4173247">
+  <test-suite type="TestSuite" id="1041" name="DigitalTwinBuilder" fullname="DigitalTwinBuilder" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-08-10 14:07:11Z" end-time="2026-08-10 14:07:18Z" duration="6.417325" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1029" name="DigitalTwinBuilder.AssemblyAnalysis.Editor.Tests.dll" fullname="D:/MTUCI/Цифровой двойник (проект+статья)/Project/DigitalTwinBuilder/Library/ScriptAssemblies/DigitalTwinBuilder.AssemblyAnalysis.Editor.Tests.dll" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-08-10 14:07:11Z" end-time="2026-08-10 14:07:18Z" duration="6.314424" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="83632" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1030" name="DigitalTwinBuilder" fullname="DigitalTwinBuilder" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-08-10 14:07:11Z" end-time="2026-08-10 14:07:18Z" duration="6.217225" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1031" name="Tests" fullname="DigitalTwinBuilder.Tests" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-08-10 14:07:11Z" end-time="2026-08-10 14:07:18Z" duration="6.117936" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1032" name="Editor" fullname="DigitalTwinBuilder.Tests.Editor" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-08-10 14:07:12Z" end-time="2026-08-10 14:07:18Z" duration="6.017700" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1018" name="AssemblyGenerationPipelineTests" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" classname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-08-10 14:07:12Z" end-time="2026-08-10 14:07:17Z" duration="5.798948" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1020" name="BuildDraft_BuildsChainByTypeAndPreservesInstances" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests.BuildDraft_BuildsChainByTypeAndPreservesInstances" methodname="BuildDraft_BuildsChainByTypeAndPreservesInstances" classname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" runstate="Runnable" seed="179897004" result="Passed" start-time="2026-08-10 14:07:12Z" end-time="2026-08-10 14:07:12Z" duration="0.467066" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1021" name="BuildDraft_InvalidInputDoesNotCreateMarkersOrNodes" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests.BuildDraft_InvalidInputDoesNotCreateMarkersOrNodes" methodname="BuildDraft_InvalidInputDoesNotCreateMarkersOrNodes" classname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" runstate="Runnable" seed="368199581" result="Passed" start-time="2026-08-10 14:07:12Z" end-time="2026-08-10 14:07:12Z" duration="0.205040" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1027" name="BuildDraft_SkewedInputDoesNotWritePartialOutput" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests.BuildDraft_SkewedInputDoesNotWritePartialOutput" methodname="BuildDraft_SkewedInputDoesNotWritePartialOutput" classname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" runstate="Runnable" seed="275806157" result="Passed" start-time="2026-08-10 14:07:12Z" end-time="2026-08-10 14:07:13Z" duration="0.205458" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1024" name="EndToEndGeneration_IsDeterministicAcrossTwoRuns" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests.EndToEndGeneration_IsDeterministicAcrossTwoRuns" methodname="EndToEndGeneration_IsDeterministicAcrossTwoRuns" classname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" runstate="Runnable" seed="1688734364" result="Passed" start-time="2026-08-10 14:07:13Z" end-time="2026-08-10 14:07:14Z" duration="1.595197" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1025" name="EndToEndGeneration_NestedHierarchyCreatesConnectorPrefabForEveryType" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests.EndToEndGeneration_NestedHierarchyCreatesConnectorPrefabForEveryType" methodname="EndToEndGeneration_NestedHierarchyCreatesConnectorPrefabForEveryType" classname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" runstate="Runnable" seed="239426671" result="Passed" start-time="2026-08-10 14:07:14Z" end-time="2026-08-10 14:07:15Z" duration="0.667244" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1026" name="EndToEndGeneration_ValidatesCompleteOutputCardinalities" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests.EndToEndGeneration_ValidatesCompleteOutputCardinalities" methodname="EndToEndGeneration_ValidatesCompleteOutputCardinalities" classname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" runstate="Runnable" seed="1166559844" result="Passed" start-time="2026-08-10 14:07:15Z" end-time="2026-08-10 14:07:16Z" duration="0.745846" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="FullWindowWorkflow_CreatesGraphTemplateAndCompleteOutput" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests.FullWindowWorkflow_CreatesGraphTemplateAndCompleteOutput" methodname="FullWindowWorkflow_CreatesGraphTemplateAndCompleteOutput" classname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" runstate="Runnable" seed="1751811723" result="Passed" start-time="2026-08-10 14:07:16Z" end-time="2026-08-10 14:07:17Z" duration="0.914408" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1023" name="GraphSerialization_PersistsConnectorPathAndReferences" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests.GraphSerialization_PersistsConnectorPathAndReferences" methodname="GraphSerialization_PersistsConnectorPathAndReferences" classname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" runstate="Runnable" seed="1732966374" result="Passed" start-time="2026-08-10 14:07:17Z" end-time="2026-08-10 14:07:17Z" duration="0.395409" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="GraphValidation_DetectsCycleAndUnreachableStep" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests.GraphValidation_DetectsCycleAndUnreachableStep" methodname="GraphValidation_DetectsCycleAndUnreachableStep" classname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" runstate="Runnable" seed="1783434325" result="Passed" start-time="2026-08-10 14:07:17Z" end-time="2026-08-10 14:07:17Z" duration="0.435848" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1028" name="RuntimeAssembly_DoesNotReferenceUnityEditor" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests.RuntimeAssembly_DoesNotReferenceUnityEditor" methodname="RuntimeAssembly_DoesNotReferenceUnityEditor" classname="DigitalTwinBuilder.Tests.Editor.AssemblyGenerationPipelineTests" runstate="Runnable" seed="1869303818" result="Passed" start-time="2026-08-10 14:07:17Z" end-time="2026-08-10 14:07:17Z" duration="0.061414" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1001" name="AssemblyStructureAnalyzerTests" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-08-10 14:07:17Z" end-time="2026-08-10 14:07:18Z" duration="0.117797" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1016" name="Analyze_AssignsStableUniqueIdentifiers" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.Analyze_AssignsStableUniqueIdentifiers" methodname="Analyze_AssignsStableUniqueIdentifiers" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="1707487966" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.002349" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1014" name="Analyze_BlocksSkewedAndNegativeTransforms" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.Analyze_BlocksSkewedAndNegativeTransforms" methodname="Analyze_BlocksSkewedAndNegativeTransforms" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="1679968197" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.001210" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1010" name="Analyze_BlocksUnsupportedSkinnedAndLodInput" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.Analyze_BlocksUnsupportedSkinnedAndLodInput" methodname="Analyze_BlocksUnsupportedSkinnedAndLodInput" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="1852409914" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.000551" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="Analyze_ExcludesEmptyMeshAndMissingRenderer" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.Analyze_ExcludesEmptyMeshAndMissingRenderer" methodname="Analyze_ExcludesEmptyMeshAndMissingRenderer" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="131194457" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.000529" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1008" name="Analyze_ReportsNullMeshAndExcludesIt" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.Analyze_ReportsNullMeshAndExcludesIt" methodname="Analyze_ReportsNullMeshAndExcludesIt" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="708432807" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.000372" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1007" name="CanonicalizeName_NormalizesInstanceNotation" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.CanonicalizeName_NormalizesInstanceNotation" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.004389" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1002" name="CanonicalizeName_NormalizesInstanceNotation(&quot;Propeller.003&quot;,&quot;propeller&quot;)" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.CanonicalizeName_NormalizesInstanceNotation(&quot;Propeller.003&quot;,&quot;propeller&quot;)" methodname="CanonicalizeName_NormalizesInstanceNotation" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="485520649" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.000372" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1003" name="CanonicalizeName_NormalizesInstanceNotation(&quot;22ScrewShort.020&quot;,&quot;22screwshort&quot;)" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.CanonicalizeName_NormalizesInstanceNotation(&quot;22ScrewShort.020&quot;,&quot;22screwshort&quot;)" methodname="CanonicalizeName_NormalizesInstanceNotation" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="1474155007" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.000108" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1004" name="CanonicalizeName_NormalizesInstanceNotation(&quot;MotorUp2CCW&quot;,&quot;motorupccw&quot;)" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.CanonicalizeName_NormalizesInstanceNotation(&quot;MotorUp2CCW&quot;,&quot;motorupccw&quot;)" methodname="CanonicalizeName_NormalizesInstanceNotation" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="69523581" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.000159" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1005" name="CanonicalizeName_NormalizesInstanceNotation(&quot;MotorUp3CCW&quot;,&quot;motorupccw&quot;)" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.CanonicalizeName_NormalizesInstanceNotation(&quot;MotorUp3CCW&quot;,&quot;motorupccw&quot;)" methodname="CanonicalizeName_NormalizesInstanceNotation" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="141097767" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.000099" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1006" name="CanonicalizeName_NormalizesInstanceNotation(&quot;Part_001&quot;,&quot;&quot;)" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.CanonicalizeName_NormalizesInstanceNotation(&quot;Part_001&quot;,&quot;&quot;)" methodname="CanonicalizeName_NormalizesInstanceNotation" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="1666658664" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.000050" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-case id="1017" name="ClusteringMetrics_ReturnPerfectScoresForEquivalentPartitions" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.ClusteringMetrics_ReturnPerfectScoresForEquivalentPartitions" methodname="ClusteringMetrics_ReturnPerfectScoresForEquivalentPartitions" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="563215709" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.003255" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1015" name="CombinedStrategy_SplitsSemanticRolesSharingOneMesh" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.CombinedStrategy_SplitsSemanticRolesSharingOneMesh" methodname="CombinedStrategy_SplitsSemanticRolesSharingOneMesh" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="1827632591" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.000713" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1011" name="ContentBasedMeshIdentifiers_GroupEquivalentInMemoryMeshes" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.ContentBasedMeshIdentifiers_GroupEquivalentInMemoryMeshes" methodname="ContentBasedMeshIdentifiers_GroupEquivalentInMemoryMeshes" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="1946153987" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.001266" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1012" name="GeometrySignature_SplitsMeshesWithEqualCountsAndBoundsButDifferentVertices" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.GeometrySignature_SplitsMeshesWithEqualCountsAndBoundsButDifferentVertices" methodname="GeometrySignature_SplitsMeshesWithEqualCountsAndBoundsButDifferentVertices" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="1572638691" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.001411" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1013" name="UnsavedMeshIdentifier_IsStableAcrossEquivalentInMemoryInstances" fullname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests.UnsavedMeshIdentifier_IsStableAcrossEquivalentInMemoryInstances" methodname="UnsavedMeshIdentifier_IsStableAcrossEquivalentInMemoryInstances" classname="DigitalTwinBuilder.Tests.Editor.AssemblyStructureAnalyzerTests" runstate="Runnable" seed="1883416838" result="Passed" start-time="2026-08-10 14:07:18Z" end-time="2026-08-10 14:07:18Z" duration="0.000495" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: C:/Users/Ivan/AppData/LocalLow/DefaultCompany/DigitalTwinBuilder\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

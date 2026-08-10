@@ -60,7 +60,7 @@ all tests. From PowerShell, with the Editor closed for this project:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-editmode-tests.ps1
 ```
 
-Success means a zero process exit code and `24` passed, `0` failed tests in the
+Success means a zero process exit code and `25` passed, `0` failed tests in the
 newly generated `results/test-reports/editmode-results.xml`. The detailed Unity
 log is written to `results/test-reports/editmode-tests.log`.
 
@@ -76,10 +76,11 @@ python ./scripts/analyze-results.py --raw results/raw --output results/derived
 
 The grouping benchmark measures analysis only. The end-to-end benchmark
 measures preflight, asset/prefab generation and graph validation. The primary
-authoring-effort benchmark measures full generation for 10-258 objects and
-hierarchy depths 1-12, and pairs those measurements with an explicit manual UI
-action protocol. Raw CSV, run parameters, versions and bootstrap settings are
-retained.
+authoring-effort benchmark measures the machine stage of the standard editor
+command for 10-258 objects and hierarchy depths 1-12. The timed region starts
+before output-folder and graph creation and ends after the template prefab is
+saved. The measurements are paired with an explicit manual UI action protocol.
+Raw CSV, run parameters, versions and bootstrap settings are retained.
 
 The public fixture and synthetic model generator are the clean-clone
 reproducibility targets. See

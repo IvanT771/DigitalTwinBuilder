@@ -4,18 +4,20 @@
 - Unity: 6000.3.9f1
 - Mode: EditMode
 - Runner: connected Unity Editor, mirrored working project
-- MCP job: `d3a67d8dc77e4777acbab57925df75c1`
-- Result: **24 passed, 0 failed, 0 skipped**
+- MCP job: `16c17ad2fdbd4f26b2111e7acc57f535`
+- Result: **25 passed, 0 failed, 0 skipped**
 
-The tested scripts and tests are mirrored in the public `unity/` tree. A
-separate public-project batchmode attempt was not accepted as evidence because
-Unity Licensing Client disconnected before creating a new NUnit XML report;
-the older 19-test XML was removed instead of being presented as current.
+The tested scripts and tests are byte-for-byte mirrored in the public `unity/`
+tree. The current machine-readable NUnit report is stored as
+[`editmode-results.xml`](editmode-results.xml); its root reports 25 tests, 25
+passed, 0 failed and 0 skipped.
 
 ## Covered checks
 
 - end-to-end draft generation creates a type-level chain and preserves every
   valid instance;
+- the same full workflow used by the editor window creates the output folders,
+  graph, template marker, complete generated output and saved template prefab;
 - blocking invalid input creates neither markers nor graph nodes;
 - two runs produce the same result manifest;
 - graph serialization retains connector paths and object references;

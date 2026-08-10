@@ -12,11 +12,12 @@ target. The article's primary evidence uses only these public synthetic inputs.
 
 Key files for the manual-versus-tool comparison are:
 
-- `raw/public_authoring_effort_raw.csv` - all 70 measured full generations,
-  including output cardinalities and serialized-reference validity;
+- `raw/public_authoring_effort_raw.csv` - all 70 measured machine stages of the
+  standard editor command, including output cardinalities, serialized-reference
+  validity and confirmation that the template prefab was saved;
 - `raw/public_manual_action_protocol.csv` - auditable UI-action counts;
-- `raw/public_synthetic_authoring_effort_metadata.json` - Unity version, seed
-  and run parameters;
+- `raw/public_synthetic_authoring_effort_metadata.json` - Unity version,
+  fixture seed, bootstrap seed and run parameters;
 - `derived/authoring_effort_summary.csv` - medians, confidence intervals and
   calculated manual/tool time ranges.
 
@@ -29,3 +30,8 @@ python ./scripts/analyze-results.py --raw results/raw --output results/derived
 Do not edit derived numbers manually. If a benchmark is rerun, retain its raw
 CSV and metadata JSON so that seed, versions, warmups, measured runs and errors
 remain auditable.
+
+For the authoring-effort benchmark, the stopwatch starts after the output
+folder is confirmed and before any output folder or graph is created. It stops
+after `AssemblyTemplate.prefab` has been saved. Synthetic input construction
+and removal of the previous repetition's output are outside the timed region.

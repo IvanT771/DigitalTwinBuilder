@@ -3,10 +3,12 @@
 ## Scope
 
 The primary public target is the synthetic authoring-effort generator. It
-creates controlled 3D models with 10-258 objects and hierarchy depths 1-12 and
-measures the full editor generation cycle. A separate six-instance, three-type
-fixture covers grouping and compact end-to-end checks. These public synthetic
-inputs are independently runnable from a clean clone.
+creates controlled 3D models with 10-258 objects and hierarchy depths 1-12. It
+measures the machine stage of the same command used by the editor window: output
+folders and graph creation, root marker setup, `BuildDraft`, output validation,
+manifest writing and template-prefab persistence. A separate six-instance,
+three-type fixture covers grouping and compact end-to-end checks. These public
+synthetic inputs are independently runnable from a clean clone.
 
 ## Environment
 
@@ -17,6 +19,7 @@ inputs are independently runnable from a clean clone.
 - RAM: 64 GB
 - authoring effort: 1 warmup and 7 measured runs per condition, 10 conditions
 - grouping/end-to-end fixture: 5 warmups and 50 measured runs
+- fixture seed: 20260810
 - bootstrap resamples: 2000; bootstrap seed: 20260803
 
 Package versions are fixed in `unity/Packages/manifest.json` and
@@ -32,7 +35,7 @@ benchmarks.
 4. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File
    .\scripts\run-benchmark.ps1`.
 5. Independently run `python ./scripts/analyze-results.py`.
-6. Confirm that the generated NUnit XML contains 24 passed and 0 failed tests.
+6. Confirm that the generated NUnit XML contains 25 passed and 0 failed tests.
 7. Compare `results/derived/benchmark-summary.json`; 50/50 compact end-to-end
    runs and all 70 authoring-effort runs must succeed. The authoring series must
    cover 10-258 objects and depths 1, 3, 5, 8 and 12.
@@ -45,7 +48,7 @@ benchmarks.
 - `*_assignments.csv`: stable part ID, reference type and predicted type;
 - `*_metadata.json`: versions, fixture checksum, seed and run counts;
 - `public_manual_action_protocol.csv`: explicit manual and assisted UI actions;
-- `authoring_effort_summary.csv`: full-cycle medians and calculated time ranges;
+- `authoring_effort_summary.csv`: machine-stage medians and calculated time ranges;
 - `benchmark-summary.json`: machine-readable consolidated results.
 
 Confidence intervals are percentile bootstrap intervals for the median. The
@@ -66,8 +69,12 @@ all serialized references.
 
 ## Interpretation boundary
 
-The full generation time is measured, while manual time is calculated from the
-declared 2-5 second duration per UI action. This is not a user timing study and
+The stopwatch starts after the user has confirmed the output folder and before
+the first output folder or graph is created. It stops after
+`AssemblyTemplate.prefab` has been saved. Synthetic input creation and deletion
+of the previous repetition's output are outside this timed region. Manual time
+is calculated from the declared 2-5 second duration per UI action. The manual
+action protocol is a calculated lower bound, not a user timing study, and it
 does not estimate an individual error probability. The automatic graph is a
 deterministic type-level scaffold. No result establishes physical
 synchronization, multi-product generality or a validated technological assembly

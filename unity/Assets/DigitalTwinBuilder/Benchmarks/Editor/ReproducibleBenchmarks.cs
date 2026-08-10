@@ -1,6 +1,7 @@
 using DigitalTwinBuilder.Core.Assembly.Analysis;
 using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor;
 using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor.Utilities;
+using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor.Window;
 using DigitalTwinBuilder.Core.Assembly.GraphSystem;
 using System;
 using System.Collections.Generic;
@@ -24,6 +25,8 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
         public const int WarmupRuns = 5;
         public const int MeasuredRuns = 50;
         public const int RandomSeed = 20260810;
+        public const int BootstrapSeed = 20260803;
+        public const int BootstrapSamples = 2000;
 
         [MenuItem("Tools/DigitalTwinBuilder/Benchmarks/Run analysis benchmark")]
         public static void Run()
@@ -107,7 +110,9 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
                 UnityVersion = Application.unityVersion,
                 OperatingSystem = SystemInfo.operatingSystem,
                 Processor = SystemInfo.processorType,
-                RandomSeed = RandomSeed,
+                FixtureSeed = RandomSeed,
+                BootstrapSeed = AnalysisBenchmark.BootstrapSeed,
+                BootstrapSamples = AnalysisBenchmark.BootstrapSamples,
                 WarmupRuns = warmups,
                 MeasuredRuns = repetitions,
                 UniqueConditions = benchmark == "authoring_effort" ? 10 : 0,
@@ -263,7 +268,7 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
         {
             var raw = new StringBuilder(
                 "scenario,instances,types,hierarchy_depth,repetition,duration_ms,markers,sockets," +
-                "connectable_details,created_assets,valid_references,nodes,edges,success\n");
+                "connectable_details,created_assets,valid_references,nodes,edges,template_prefab_saved,success\n");
             var summary = new StringBuilder(
                 "scenario,instances,types,hierarchy_depth,median_duration_ms,min_duration_ms,max_duration_ms," +
                 "manual_ui_actions,manual_time_low_s,manual_time_high_s,assisted_ui_actions," +
@@ -306,19 +311,21 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
 
             try
             {
-                AssetDatabase.DeleteAsset(GeneratedRoot);
-                var graph = CreateGraph();
-
                 for (var warmup = 0; warmup < WarmupRuns; warmup++)
-                    ExecuteAndValidate(root, graph, instanceCount, typeCount);
+                {
+                    AssetDatabase.DeleteAsset(GeneratedRoot);
+                    ExecuteAndValidate(root, instanceCount, typeCount);
+                }
 
                 var durations = new double[MeasuredRuns];
                 for (var repetition = 0; repetition < MeasuredRuns; repetition++)
                 {
+                    AssetDatabase.DeleteAsset(GeneratedRoot);
                     var stopwatch = Stopwatch.StartNew();
-                    var result = ExecuteAndValidate(root, graph, instanceCount, typeCount);
+                    var workflow = ExecuteAndValidate(root, instanceCount, typeCount);
                     stopwatch.Stop();
                     durations[repetition] = stopwatch.Elapsed.TotalMilliseconds;
+                    var result = workflow.GenerationResult;
 
                     raw.AppendJoin(",", new[]
                     {
@@ -336,6 +343,7 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
                         result.OutputValidation.HasValidSerializedReferences ? "1" : "0",
                         result.GraphValidation.NodeCount.ToString(CultureInfo.InvariantCulture),
                         result.GraphValidation.EdgeCount.ToString(CultureInfo.InvariantCulture),
+                        workflow.TemplatePrefab != null ? "1" : "0",
                         "1"
                     }).AppendLine();
                 }
@@ -365,20 +373,17 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
             }
         }
 
-        private static AssemblyGenerationResult ExecuteAndValidate(
+        private static DigitalTwinBuilderWorkflowResult ExecuteAndValidate(
             GameObject root,
-            AssemblyGraph graph,
             int expectedInstances,
             int expectedTypes)
         {
-            var result = CreatorAssembly.BuildDraft(new AssemblyGenerationRequest
-            {
-                InputRoot = root,
-                AssemblyGraph = graph,
-                GroupingStrategy = DetailGroupingStrategy.Combined,
-                OutputPolicy = ExistingOutputPolicy.ReplaceOwnedOutput,
-                GenerateAssets = true
-            });
+            var workflow = DigitalTwinBuilderWorkflow.GenerateNewDraft(
+                root,
+                GeneratedRoot,
+                DetailGroupingStrategy.Combined,
+                ExistingOutputPolicy.ReplaceOwnedOutput);
+            var result = workflow.GenerationResult;
 
             if (!result.Succeeded)
                 throw new InvalidOperationException(string.Join("\n", result.Errors.Select(error => error.Message)));
@@ -391,13 +396,15 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
                 result.OutputValidation.ExpectedAssetCount != 3 * expectedTypes + 3 ||
                 result.OutputValidation.AssetCount != 3 * expectedTypes + 3 ||
                 !result.OutputValidation.EveryInstanceHasOneType ||
-                !result.OutputValidation.HasValidSerializedReferences)
+                !result.OutputValidation.HasValidSerializedReferences ||
+                workflow.TemplatePrefab == null ||
+                AssetDatabase.LoadAssetAtPath<AssemblyGraph>(GeneratedRoot + "/AssemblyData/AssemblyGraph.asset") == null)
             {
                 throw new InvalidOperationException(
                     $"Unexpected benchmark result for {expectedInstances} instances/{expectedTypes} types.");
             }
 
-            return result;
+            return workflow;
         }
 
         private static GameObject CreateSyntheticModel(int instanceCount, int hierarchyDepth)
@@ -429,26 +436,9 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
             return root;
         }
 
-        private static AssemblyGraph CreateGraph()
-        {
-            var data = GeneratedRoot + "/AssemblyData";
-            var details = GeneratedRoot + "/Details";
-            var connectors = GeneratedRoot + "/Connectors";
-            var assemblyBase = GeneratedRoot + "/AssemblyBase";
-            foreach (var folder in new[] { GeneratedRoot, data, details, connectors, assemblyBase })
-                CreatorUtility.EnsureAssetFolder(folder);
-
-            var graph = ScriptableObject.CreateInstance<AssemblyGraph>();
-            AssetDatabase.CreateAsset(graph, data + "/AssemblyGraph.asset");
-            graph.Initialize(details, assemblyBase, data, connectors, GeneratedRoot + "/AssemblyTemplate.prefab");
-            EditorUtility.SetDirty(graph);
-            AssetDatabase.SaveAssets();
-            return graph;
-        }
-
         private static int CountManualUiActions(int instances, int types, int hierarchyDepth)
         {
-            const int fixedSetupActions = 16;
+            const int fixedSetupActions = 25;
             const int configurationActionsPerInstance = 16;
             const int configurationActionsPerType = 11;
             const int verificationActionsPerInstance = 3;
@@ -467,7 +457,11 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
         private static string BuildManualActionProtocol()
         {
             var output = new StringBuilder("stage,unit,actions_per_unit,unit_count,description\n");
-            output.AppendLine("project_setup,model,16,1,Create graph and output containers; attach and link template/base components; save root prefabs");
+            output.AppendLine("output_and_graph_setup,model,6,1,Click Create; choose Folder; confirm output name; click Create; choose AssemblyGraph; confirm graph name");
+            output.AppendLine("template_marker_setup,model,4,1,Select model root; click Add Component; choose TemplateAssemblyMarker; drag the graph reference");
+            output.AppendLine("assembly_base_setup,model,6,1,Open Hierarchy context menu; choose Create Empty; confirm _AssemblyBase; click Add Component; choose AssemblyBaseLogic; drag the graph reference");
+            output.AppendLine("details_container_setup,model,3,1,Open Hierarchy context menu; choose Create Empty; confirm _Details");
+            output.AppendLine("root_prefab_persistence,prefab,2,3,Save and confirm the names of the assembly base; details container; and assembly template prefabs");
             output.AppendLine("hierarchy_navigation,expanded_internal_node,1,q,Expand each actually visited internal node; q=h-1 only for the benchmark shared-chain topology");
             output.AppendLine("instance_configuration,instance,16,n,Select object; add and assign DetailMarker; create/link installation connector and movable detail");
             output.AppendLine("type_configuration,type,11,t,Create Detail asset; graph node; references; connector and detail prefabs");
@@ -517,7 +511,9 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
         public string UnityVersion;
         public string OperatingSystem;
         public string Processor;
-        public int RandomSeed;
+        public int FixtureSeed;
+        public int BootstrapSeed;
+        public int BootstrapSamples;
         public int WarmupRuns;
         public int MeasuredRuns;
         public int UniqueConditions;

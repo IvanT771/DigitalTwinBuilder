@@ -18,6 +18,7 @@ from pathlib import Path
 
 BOOTSTRAP_SEED = 20260803
 BOOTSTRAP_SAMPLES = 2000
+MANUAL_FIXED_SETUP_ACTIONS = 25
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -186,7 +187,15 @@ def aggregate_authoring_effort(raw_path: Path) -> list[dict[str, object]]:
             durations, f"authoring/{instances}/{types}/{hierarchy_depth}"
         )
         hierarchy_expansions = hierarchy_depth - 1
-        manual_actions = 19 * instances + 14 * types + hierarchy_expansions + 14
+        manual_actions = (
+            MANUAL_FIXED_SETUP_ACTIONS
+            + hierarchy_expansions
+            + 16 * instances
+            + 11 * types
+            + (types - 1)
+            + 3 * instances
+            + (2 * types - 1)
+        )
         result.append(
             {
                 "scenario": rows[0]["scenario"],
