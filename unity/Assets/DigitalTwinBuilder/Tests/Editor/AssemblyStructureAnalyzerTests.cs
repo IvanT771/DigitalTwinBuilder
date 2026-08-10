@@ -2,6 +2,7 @@ using DigitalTwinBuilder.Core.Assembly.Analysis;
 using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Components;
 using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor;
 using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor.Utilities;
+using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor.Window;
 using DigitalTwinBuilder.Core.Assembly.GraphSystem;
 using NUnit.Framework;
 using System;
@@ -92,7 +93,7 @@ namespace DigitalTwinBuilder.Tests.Editor
         }
 
         [Test]
-        public void GeometrySignature_GroupsCopiedResources()
+        public void ContentBasedMeshIdentifiers_GroupEquivalentInMemoryMeshes()
         {
             var root = new GameObject("Root");
             var sourceMesh = CreateTriangleMesh("Source");
@@ -106,7 +107,7 @@ namespace DigitalTwinBuilder.Tests.Editor
                 var sharedMeshReport = AssemblyStructureAnalyzer.Analyze(root, DetailGroupingStrategy.SharedMeshOnly);
                 var geometryReport = AssemblyStructureAnalyzer.Analyze(root, DetailGroupingStrategy.GeometrySignature);
 
-                Assert.That(sharedMeshReport.Groups.Count, Is.EqualTo(2));
+                Assert.That(sharedMeshReport.Groups.Count, Is.EqualTo(1));
                 Assert.That(geometryReport.Groups.Count, Is.EqualTo(1));
             }
             finally
@@ -114,6 +115,92 @@ namespace DigitalTwinBuilder.Tests.Editor
                 UnityEngine.Object.DestroyImmediate(root);
                 UnityEngine.Object.DestroyImmediate(sourceMesh);
                 UnityEngine.Object.DestroyImmediate(copiedMesh);
+            }
+        }
+
+        [Test]
+        public void GeometrySignature_SplitsMeshesWithEqualCountsAndBoundsButDifferentVertices()
+        {
+            var root = new GameObject("Root");
+            var firstMesh = CreateFiveVertexMesh("First", new Vector3(0.25f, 0.75f, 0f));
+            var secondMesh = CreateFiveVertexMesh("Second", new Vector3(0.75f, 0.25f, 0f));
+
+            try
+            {
+                CreatePart(root, "Part_001", firstMesh, true);
+                CreatePart(root, "Part_002", secondMesh, true);
+
+                Assert.That(firstMesh.vertexCount, Is.EqualTo(secondMesh.vertexCount));
+                Assert.That(firstMesh.bounds, Is.EqualTo(secondMesh.bounds));
+                var report = AssemblyStructureAnalyzer.Analyze(root, DetailGroupingStrategy.GeometrySignature);
+
+                Assert.That(report.Groups.Count, Is.EqualTo(2));
+                Assert.That(report.Parts.Select(part => part.GeometrySignature), Is.Unique);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                UnityEngine.Object.DestroyImmediate(firstMesh);
+                UnityEngine.Object.DestroyImmediate(secondMesh);
+            }
+        }
+
+        [Test]
+        public void UnsavedMeshIdentifier_IsStableAcrossEquivalentInMemoryInstances()
+        {
+            var first = CreateTriangleMesh("First");
+            var second = CreateTriangleMesh("Second");
+            try
+            {
+                var firstId = AssemblyStructureAnalyzer.GetSourceMeshId(first);
+                var secondId = AssemblyStructureAnalyzer.GetSourceMeshId(second);
+
+                Assert.That(firstId, Is.EqualTo(secondId));
+                StringAssert.StartsWith("memory:geometry:", firstId);
+                StringAssert.DoesNotContain("instance:", firstId);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(first);
+                UnityEngine.Object.DestroyImmediate(second);
+            }
+        }
+
+        [Test]
+        public void Analyze_BlocksSkewedAndNegativeTransforms()
+        {
+            var root = new GameObject("Root");
+            var parent = new GameObject("ScaledParent");
+            parent.transform.SetParent(root.transform, false);
+            parent.transform.localScale = new Vector3(2f, 1f, 1f);
+            var skewedMesh = CreateTriangleMesh("Skewed");
+            var skewed = new GameObject("SkewedPart");
+            skewed.transform.SetParent(parent.transform, false);
+            skewed.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            skewed.AddComponent<MeshFilter>().sharedMesh = skewedMesh;
+            skewed.AddComponent<MeshRenderer>();
+
+            var negativeMesh = CreateTriangleMesh("Negative");
+            var negative = new GameObject("NegativePart");
+            negative.transform.SetParent(root.transform, false);
+            negative.transform.localScale = new Vector3(-1f, 1f, 1f);
+            negative.AddComponent<MeshFilter>().sharedMesh = negativeMesh;
+            negative.AddComponent<MeshRenderer>();
+
+            try
+            {
+                var report = AssemblyStructureAnalyzer.Analyze(root, DetailGroupingStrategy.Combined);
+
+                Assert.That(report.HasBlockingIssues, Is.True);
+                Assert.That(report.Parts, Is.Empty);
+                Assert.That(report.Issues.Exists(issue => issue.Type == AssemblyInputIssueType.SkewedTransform), Is.True);
+                Assert.That(report.Issues.Exists(issue => issue.Type == AssemblyInputIssueType.NegativeScale), Is.True);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                UnityEngine.Object.DestroyImmediate(skewedMesh);
+                UnityEngine.Object.DestroyImmediate(negativeMesh);
             }
         }
 
@@ -184,6 +271,22 @@ namespace DigitalTwinBuilder.Tests.Editor
             return mesh;
         }
 
+        private static Mesh CreateFiveVertexMesh(string name, Vector3 interiorVertex)
+        {
+            var mesh = new Mesh { name = name };
+            mesh.vertices = new[]
+            {
+                Vector3.zero,
+                Vector3.right,
+                Vector3.up,
+                Vector3.one,
+                interiorVertex
+            };
+            mesh.triangles = new[] { 0, 1, 4, 1, 3, 4, 3, 2, 4, 2, 0, 4 };
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         private static void CreatePart(GameObject root, string name, Mesh mesh, bool addRenderer)
         {
             var part = new GameObject(name);
@@ -210,6 +313,35 @@ namespace DigitalTwinBuilder.Tests.Editor
         {
             AssetDatabase.DeleteAsset(TestOutputRoot);
             AssetDatabase.Refresh();
+        }
+
+        [Test]
+        public void FullWindowWorkflow_CreatesGraphTemplateAndCompleteOutput()
+        {
+            AssetDatabase.DeleteAsset(TestOutputRoot);
+            var root = SyntheticAssemblyFixtureFactory.CreateInMemory();
+            try
+            {
+                var workflow = DigitalTwinBuilderWorkflow.GenerateNewDraft(
+                    root,
+                    TestOutputRoot,
+                    DetailGroupingStrategy.Combined,
+                    ExistingOutputPolicy.ReplaceOwnedOutput);
+                var result = workflow.GenerationResult;
+
+                Assert.That(result.Succeeded, Is.True, FormatErrors(result));
+                Assert.That(workflow.TemplatePrefab, Is.Not.Null);
+                Assert.That(AssetDatabase.GetAssetPath(workflow.TemplatePrefab), Is.EqualTo(workflow.TemplatePath));
+                Assert.That(AssetDatabase.LoadAssetAtPath<AssemblyGraph>(
+                    TestOutputRoot + "/AssemblyData/AssemblyGraph.asset"), Is.Not.Null);
+                Assert.That(workflow.TemplatePrefab.GetComponent<TemplateAssemblyMarker>(), Is.Not.Null);
+                Assert.That(result.OutputValidation.AssetCount, Is.EqualTo(12));
+                Assert.That(File.Exists(result.ManifestPath), Is.True);
+            }
+            finally
+            {
+                SyntheticAssemblyFixtureFactory.DestroyInMemory(root);
+            }
         }
 
         [Test]
@@ -364,6 +496,67 @@ namespace DigitalTwinBuilder.Tests.Editor
             finally
             {
                 SyntheticAssemblyFixtureFactory.DestroyInMemory(root);
+            }
+        }
+
+        [Test]
+        public void EndToEndGeneration_ValidatesCompleteOutputCardinalities()
+        {
+            var root = SyntheticAssemblyFixtureFactory.CreateInMemory();
+            try
+            {
+                var graph = CreateGraph();
+                var result = Build(root, graph, true);
+
+                Assert.That(result.Succeeded, Is.True, FormatErrors(result));
+                Assert.That(result.OutputValidation, Is.Not.Null);
+                Assert.That(result.OutputValidation.IsValid, Is.True,
+                    string.Join(Environment.NewLine, result.OutputValidation.Errors));
+                Assert.That(result.OutputValidation.MarkerCount, Is.EqualTo(6));
+                Assert.That(result.OutputValidation.SocketCount, Is.EqualTo(6));
+                Assert.That(result.OutputValidation.ConnectableDetailCount, Is.EqualTo(6));
+                Assert.That(result.OutputValidation.AssetCount, Is.EqualTo(12));
+                Assert.That(result.OutputValidation.EveryInstanceHasOneType, Is.True);
+                Assert.That(result.OutputValidation.HasValidSerializedReferences, Is.True);
+            }
+            finally
+            {
+                SyntheticAssemblyFixtureFactory.DestroyInMemory(root);
+            }
+        }
+
+        [Test]
+        public void BuildDraft_SkewedInputDoesNotWritePartialOutput()
+        {
+            var root = new GameObject("Root");
+            var parent = new GameObject("ScaledParent");
+            parent.transform.SetParent(root.transform, false);
+            parent.transform.localScale = new Vector3(2f, 1f, 1f);
+            var mesh = new Mesh { name = "Skewed" };
+            mesh.vertices = new[] { Vector3.zero, Vector3.right, Vector3.up };
+            mesh.triangles = new[] { 0, 1, 2 };
+            mesh.RecalculateBounds();
+            var part = new GameObject("Part");
+            part.transform.SetParent(parent.transform, false);
+            part.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            part.AddComponent<MeshRenderer>();
+
+            try
+            {
+                var graph = CreateGraph();
+                var result = Build(root, graph, true);
+
+                Assert.That(result.HasBlockingErrors, Is.True);
+                Assert.That(result.CreatedAssetPaths, Is.Empty);
+                Assert.That(result.ManifestPath, Is.Null.Or.Empty);
+                Assert.That(root.GetComponentsInChildren<DetailMarker>(), Is.Empty);
+                Assert.That(graph.nodes, Is.Empty);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                UnityEngine.Object.DestroyImmediate(mesh);
             }
         }
 

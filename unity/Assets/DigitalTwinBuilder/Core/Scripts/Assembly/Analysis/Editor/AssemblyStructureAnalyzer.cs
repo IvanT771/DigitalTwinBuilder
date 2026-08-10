@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 
@@ -27,6 +28,7 @@ namespace DigitalTwinBuilder.Core.Assembly.Analysis
         InactiveObject,
         NonUniformScale,
         NegativeScale,
+        SkewedTransform,
         NonFiniteTransform,
         SkinnedMeshUnsupported,
         LodGroupPresent,
@@ -66,6 +68,7 @@ namespace DigitalTwinBuilder.Core.Assembly.Analysis
         public Vector3 WorldPosition;
         public Quaternion WorldRotation;
         public Vector3 LossyScale;
+        public Matrix4x4 LocalToWorldMatrix;
     }
 
     public sealed class AssemblyDetailGroup
@@ -139,9 +142,12 @@ namespace DigitalTwinBuilder.Core.Assembly.Analysis
 
                 var descriptor = CreateDescriptor(filter, root.transform, path);
                 descriptor.GroupKey = BuildGroupKey(descriptor, strategy);
-                descriptor.TypeId = CreateStableIdentifier("type", descriptor.GroupKey);
                 report.Parts.Add(descriptor);
             }
+
+            ResolveGeometrySignatureCollisions(report.Parts, strategy);
+            foreach (var descriptor in report.Parts)
+                descriptor.TypeId = CreateStableIdentifier("type", descriptor.GroupKey);
 
             foreach (var grouping in report.Parts
                          .GroupBy(item => item.GroupKey, StringComparer.Ordinal)
@@ -202,7 +208,7 @@ namespace DigitalTwinBuilder.Core.Assembly.Analysis
             if (AssetDatabase.TryGetGUIDAndLocalFileIdentifier(mesh, out var guid, out long localId))
                 return $"asset:{guid}:{localId.ToString(CultureInfo.InvariantCulture)}";
 
-            return $"instance:{mesh.GetInstanceID().ToString(CultureInfo.InvariantCulture)}";
+            return $"memory:{GetGeometrySignature(mesh)}";
         }
 
         public static string GetGeometrySignature(Mesh mesh)
@@ -211,17 +217,39 @@ namespace DigitalTwinBuilder.Core.Assembly.Analysis
                 return "geometry:null";
 
             ulong hash = 14695981039346656037UL;
-            AddHash(ref hash, mesh.vertexCount);
-            AddHash(ref hash, mesh.subMeshCount);
-            AddVector(ref hash, mesh.bounds.center);
-            AddVector(ref hash, mesh.bounds.size);
-
-            for (var subMeshIndex = 0; subMeshIndex < mesh.subMeshCount; subMeshIndex++)
+            using (var meshDataArray = MeshUtility.AcquireReadOnlyMeshData(mesh))
             {
-                var descriptor = mesh.GetSubMesh(subMeshIndex);
-                AddHash(ref hash, (int)descriptor.topology);
-                AddHash(ref hash, descriptor.indexCount);
-                AddHash(ref hash, descriptor.baseVertex);
+                var meshData = meshDataArray[0];
+                AddHash(ref hash, meshData.vertexCount);
+                AddHash(ref hash, meshData.subMeshCount);
+                AddVector(ref hash, mesh.bounds.center);
+                AddVector(ref hash, mesh.bounds.size);
+
+                using (var vertices = new NativeArray<Vector3>(
+                           meshData.vertexCount,
+                           Allocator.Temp,
+                           NativeArrayOptions.UninitializedMemory))
+                {
+                    meshData.GetVertices(vertices);
+                    foreach (var vertex in vertices)
+                        AddVector(ref hash, vertex);
+                }
+
+                for (var subMeshIndex = 0; subMeshIndex < meshData.subMeshCount; subMeshIndex++)
+                {
+                    var descriptor = meshData.GetSubMesh(subMeshIndex);
+                    AddHash(ref hash, (int)descriptor.topology);
+                    AddHash(ref hash, descriptor.indexCount);
+                    AddHash(ref hash, descriptor.baseVertex);
+
+                    using var indices = new NativeArray<int>(
+                        descriptor.indexCount,
+                        Allocator.Temp,
+                        NativeArrayOptions.UninitializedMemory);
+                    meshData.GetIndices(indices, subMeshIndex, false);
+                    foreach (var index in indices)
+                        AddHash(ref hash, index);
+                }
             }
 
             return $"geometry:{hash:x16}";
@@ -250,8 +278,123 @@ namespace DigitalTwinBuilder.Core.Assembly.Analysis
                 DimensionSignature = BuildDimensionSignature(filter.sharedMesh.bounds.size),
                 WorldPosition = filter.transform.position,
                 WorldRotation = filter.transform.rotation,
-                LossyScale = filter.transform.lossyScale
+                LossyScale = filter.transform.lossyScale,
+                LocalToWorldMatrix = filter.transform.localToWorldMatrix
             };
+        }
+
+        private static void ResolveGeometrySignatureCollisions(
+            IReadOnlyList<AssemblyPartDescriptor> parts,
+            DetailGroupingStrategy strategy)
+        {
+            if (strategy != DetailGroupingStrategy.GeometrySignature &&
+                strategy != DetailGroupingStrategy.Combined)
+                return;
+
+            foreach (var candidateGroup in parts.GroupBy(part => part.GroupKey, StringComparer.Ordinal))
+            {
+                var buckets = new List<List<AssemblyPartDescriptor>>();
+                foreach (var part in candidateGroup.OrderBy(item => item.StablePath, StringComparer.Ordinal))
+                {
+                    var bucket = buckets.FirstOrDefault(existing =>
+                        MeshContentsEqual(existing[0].Source.sharedMesh, part.Source.sharedMesh));
+                    if (bucket == null)
+                    {
+                        bucket = new List<AssemblyPartDescriptor>();
+                        buckets.Add(bucket);
+                    }
+
+                    bucket.Add(part);
+                }
+
+                if (buckets.Count <= 1)
+                    continue;
+
+                var orderedBuckets = buckets
+                    .OrderBy(bucket => BuildCanonicalGeometryContent(bucket[0].Source.sharedMesh), StringComparer.Ordinal)
+                    .ToArray();
+                for (var bucketIndex = 0; bucketIndex < orderedBuckets.Length; bucketIndex++)
+                {
+                    foreach (var part in orderedBuckets[bucketIndex])
+                        part.GroupKey += $":collision:{bucketIndex:D4}";
+                }
+            }
+        }
+
+        private static bool MeshContentsEqual(Mesh first, Mesh second)
+        {
+            if (ReferenceEquals(first, second))
+                return true;
+            if (first == null || second == null ||
+                first.vertexCount != second.vertexCount ||
+                first.subMeshCount != second.subMeshCount)
+                return false;
+
+            using var firstDataArray = MeshUtility.AcquireReadOnlyMeshData(first);
+            using var secondDataArray = MeshUtility.AcquireReadOnlyMeshData(second);
+            var firstData = firstDataArray[0];
+            var secondData = secondDataArray[0];
+            using var firstVertices = new NativeArray<Vector3>(firstData.vertexCount, Allocator.Temp);
+            using var secondVertices = new NativeArray<Vector3>(secondData.vertexCount, Allocator.Temp);
+            firstData.GetVertices(firstVertices);
+            secondData.GetVertices(secondVertices);
+            for (var index = 0; index < firstVertices.Length; index++)
+            {
+                if (!QuantizedVectorEquals(firstVertices[index], secondVertices[index]))
+                    return false;
+            }
+
+            for (var subMeshIndex = 0; subMeshIndex < firstData.subMeshCount; subMeshIndex++)
+            {
+                var firstDescriptor = firstData.GetSubMesh(subMeshIndex);
+                var secondDescriptor = secondData.GetSubMesh(subMeshIndex);
+                if (firstDescriptor.topology != secondDescriptor.topology ||
+                    firstDescriptor.indexCount != secondDescriptor.indexCount ||
+                    firstDescriptor.baseVertex != secondDescriptor.baseVertex)
+                    return false;
+
+                using var firstIndices = new NativeArray<int>(firstDescriptor.indexCount, Allocator.Temp);
+                using var secondIndices = new NativeArray<int>(secondDescriptor.indexCount, Allocator.Temp);
+                firstData.GetIndices(firstIndices, subMeshIndex, false);
+                secondData.GetIndices(secondIndices, subMeshIndex, false);
+                for (var index = 0; index < firstIndices.Length; index++)
+                {
+                    if (firstIndices[index] != secondIndices[index])
+                        return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static string BuildCanonicalGeometryContent(Mesh mesh)
+        {
+            var builder = new StringBuilder();
+            using var dataArray = MeshUtility.AcquireReadOnlyMeshData(mesh);
+            var data = dataArray[0];
+            using (var vertices = new NativeArray<Vector3>(data.vertexCount, Allocator.Temp))
+            {
+                data.GetVertices(vertices);
+                foreach (var vertex in vertices)
+                {
+                    builder.Append(QuantizeGeometry(vertex.x)).Append(',')
+                        .Append(QuantizeGeometry(vertex.y)).Append(',')
+                        .Append(QuantizeGeometry(vertex.z)).Append(';');
+                }
+            }
+
+            for (var subMeshIndex = 0; subMeshIndex < data.subMeshCount; subMeshIndex++)
+            {
+                var descriptor = data.GetSubMesh(subMeshIndex);
+                builder.Append('|').Append((int)descriptor.topology).Append(':')
+                    .Append(descriptor.baseVertex).Append(':');
+                using var indices = new NativeArray<int>(descriptor.indexCount, Allocator.Temp);
+                data.GetIndices(indices, subMeshIndex, false);
+                foreach (var index in indices)
+                    builder.Append(index).Append(',');
+            }
+
+            return builder.ToString();
         }
 
         private static string BuildGroupKey(AssemblyPartDescriptor descriptor, DetailGroupingStrategy strategy)
@@ -327,6 +470,7 @@ namespace DigitalTwinBuilder.Core.Assembly.Analysis
             }
 
             var scale = filter.transform.lossyScale;
+            var worldMatrix = filter.transform.localToWorldMatrix;
             if (!IsFinite(filter.transform.position) || !IsFinite(scale) || !IsFinite(filter.transform.rotation))
             {
                 issues.Add(new AssemblyInputIssue
@@ -345,21 +489,35 @@ namespace DigitalTwinBuilder.Core.Assembly.Analysis
                 issues.Add(new AssemblyInputIssue
                 {
                     Type = AssemblyInputIssueType.NonUniformScale,
-                    Severity = AssemblyInputIssueSeverity.Warning,
+                    Severity = AssemblyInputIssueSeverity.Blocking,
                     Path = path,
-                    Message = $"Non-uniform lossy scale {scale} may change collider and socket behavior."
+                    Message = $"Non-uniform world scale {scale} is outside the transform-preservation contract."
                 });
+                isEligible = false;
             }
 
-            if (scale.x * scale.y * scale.z < 0f)
+            if (worldMatrix.determinant < -ScaleTolerance)
             {
                 issues.Add(new AssemblyInputIssue
                 {
                     Type = AssemblyInputIssueType.NegativeScale,
-                    Severity = AssemblyInputIssueSeverity.Warning,
+                    Severity = AssemblyInputIssueSeverity.Blocking,
                     Path = path,
-                    Message = $"Negative transform determinant detected for lossy scale {scale}."
+                    Message = $"Negative transform determinant {worldMatrix.determinant:G9} is outside the transform-preservation contract."
                 });
+                isEligible = false;
+            }
+
+            if (HasSkew(worldMatrix))
+            {
+                issues.Add(new AssemblyInputIssue
+                {
+                    Type = AssemblyInputIssueType.SkewedTransform,
+                    Severity = AssemblyInputIssueSeverity.Blocking,
+                    Path = path,
+                    Message = "World transform basis contains skew and cannot be represented by position, rotation and three-component scale."
+                });
+                isEligible = false;
             }
 
             return isEligible;
@@ -426,6 +584,36 @@ namespace DigitalTwinBuilder.Core.Assembly.Analysis
         private static bool Approximately(float first, float second)
         {
             return Mathf.Abs(first - second) <= ScaleTolerance;
+        }
+
+        private static bool HasSkew(Matrix4x4 matrix)
+        {
+            var x = new Vector3(matrix.m00, matrix.m10, matrix.m20);
+            var y = new Vector3(matrix.m01, matrix.m11, matrix.m21);
+            var z = new Vector3(matrix.m02, matrix.m12, matrix.m22);
+            if (x.sqrMagnitude <= ScaleTolerance * ScaleTolerance ||
+                y.sqrMagnitude <= ScaleTolerance * ScaleTolerance ||
+                z.sqrMagnitude <= ScaleTolerance * ScaleTolerance)
+                return true;
+
+            x.Normalize();
+            y.Normalize();
+            z.Normalize();
+            return Mathf.Abs(Vector3.Dot(x, y)) > ScaleTolerance ||
+                   Mathf.Abs(Vector3.Dot(x, z)) > ScaleTolerance ||
+                   Mathf.Abs(Vector3.Dot(y, z)) > ScaleTolerance;
+        }
+
+        private static bool QuantizedVectorEquals(Vector3 first, Vector3 second)
+        {
+            return QuantizeGeometry(first.x) == QuantizeGeometry(second.x) &&
+                   QuantizeGeometry(first.y) == QuantizeGeometry(second.y) &&
+                   QuantizeGeometry(first.z) == QuantizeGeometry(second.z);
+        }
+
+        private static int QuantizeGeometry(float value)
+        {
+            return Mathf.RoundToInt(value * 1_000_000f);
         }
 
         private static bool IsFinite(Vector3 value)

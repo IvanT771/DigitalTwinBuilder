@@ -1,6 +1,10 @@
 using DigitalTwinBuilder.Core.Assembly.Analysis;
+using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Components;
 using DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor.Utilities;
 using DigitalTwinBuilder.Core.Assembly.GraphSystem;
+using DigitalTwinBuilder.Core.Assembly.Runtime;
+using DigitalTwinBuilder.Core.Assembly.Runtime.DetailSystem.Connector;
+using DigitalTwinBuilder.Core.Assembly.Runtime.DetailSystem.Details;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -37,12 +41,30 @@ namespace DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor
     {
         public AssemblyAnalysisReport AnalysisReport;
         public AssemblyGraphValidationReport GraphValidation;
+        public AssemblyOutputValidationReport OutputValidation;
         public readonly List<string> CreatedAssetPaths = new();
         public readonly List<AssemblyGenerationError> Errors = new();
         public string ManifestPath;
 
         public bool HasBlockingErrors => Errors.Any(error => error.IsBlocking);
-        public bool Succeeded => !HasBlockingErrors && GraphValidation != null && GraphValidation.IsValid;
+        public bool Succeeded => !HasBlockingErrors && GraphValidation != null && GraphValidation.IsValid &&
+                                 (OutputValidation == null || OutputValidation.IsValid);
+    }
+
+    public sealed class AssemblyOutputValidationReport
+    {
+        public int ExpectedInstanceCount;
+        public int ExpectedTypeCount;
+        public int MarkerCount;
+        public int SocketCount;
+        public int ConnectableDetailCount;
+        public int ExpectedAssetCount;
+        public int AssetCount;
+        public bool EveryInstanceHasOneType;
+        public bool HasValidSerializedReferences;
+        public readonly List<string> Errors = new();
+
+        public bool IsValid => Errors.Count == 0;
     }
 
     [Serializable]
@@ -155,7 +177,19 @@ namespace DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor
                 }
 
                 if (!result.HasBlockingErrors && request.GenerateAssets)
+                {
                     result.CreatedAssetPaths.AddRange(CreatorAssembly.GenerateAssets(request.InputRoot, request.AssemblyGraph));
+                    result.OutputValidation = ValidateGeneratedOutput(request, result);
+                    foreach (var outputError in result.OutputValidation.Errors)
+                    {
+                        result.Errors.Add(new AssemblyGenerationError
+                        {
+                            Code = "OUTPUT_POSTCONDITION",
+                            Message = outputError,
+                            IsBlocking = true
+                        });
+                    }
+                }
 
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
@@ -286,6 +320,64 @@ namespace DigitalTwinBuilder.Core.Assembly.CreatorAssembly.Editor
             File.WriteAllText(manifestPath, JsonUtility.ToJson(manifest, true) + Environment.NewLine);
             AssetDatabase.ImportAsset(manifestPath, ImportAssetOptions.ForceUpdate);
             result.ManifestPath = manifestPath;
+        }
+
+        private static AssemblyOutputValidationReport ValidateGeneratedOutput(
+            AssemblyGenerationRequest request,
+            AssemblyGenerationResult result)
+        {
+            var expectedInstances = result.AnalysisReport.Parts.Count;
+            var expectedTypes = result.AnalysisReport.Groups.Count;
+            var markers = request.InputRoot.GetComponentsInChildren<DetailMarker>(true)
+                .Where(marker => !marker.IsParentPart)
+                .ToArray();
+            var prefabs = result.CreatedAssetPaths
+                .Where(path => Path.GetExtension(path).Equals(".prefab", StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.Ordinal)
+                .Select(AssetDatabase.LoadAssetAtPath<GameObject>)
+                .Where(prefab => prefab != null)
+                .ToArray();
+            var basePrefab = prefabs.FirstOrDefault(prefab => prefab.GetComponent<AssemblyBaseLogic>() != null);
+            var detailsPrefab = prefabs.FirstOrDefault(prefab =>
+                prefab.name.EndsWith("_Details", StringComparison.Ordinal));
+            var sockets = basePrefab == null
+                ? Array.Empty<DetailConnector>()
+                : basePrefab.GetComponentsInChildren<DetailConnector>(true);
+            var connectableDetails = detailsPrefab == null
+                ? Array.Empty<ConnectableDetail>()
+                : detailsPrefab.GetComponentsInChildren<ConnectableDetail>(true);
+
+            var validation = new AssemblyOutputValidationReport
+            {
+                ExpectedInstanceCount = expectedInstances,
+                ExpectedTypeCount = expectedTypes,
+                MarkerCount = markers.Length,
+                SocketCount = sockets.Length,
+                ConnectableDetailCount = connectableDetails.Length,
+                ExpectedAssetCount = 3 * expectedTypes + 3,
+                AssetCount = result.CreatedAssetPaths.Distinct(StringComparer.Ordinal).Count(),
+                EveryInstanceHasOneType = markers.Length == expectedInstances &&
+                                          markers.All(marker => marker.ConnectorType != null) &&
+                                          markers.Select(marker => marker.PartId).Distinct(StringComparer.Ordinal).Count() == expectedInstances,
+                HasValidSerializedReferences = result.GraphValidation.HasValidDetailReferences &&
+                                               sockets.All(socket => socket.ConnectorType != null) &&
+                                               connectableDetails.All(detail => detail.TypeDetail != null)
+            };
+
+            if (validation.MarkerCount != expectedInstances)
+                validation.Errors.Add($"Expected {expectedInstances} markers, found {validation.MarkerCount}.");
+            if (validation.SocketCount != expectedInstances)
+                validation.Errors.Add($"Expected {expectedInstances} socket connectors, found {validation.SocketCount}.");
+            if (validation.ConnectableDetailCount != expectedInstances)
+                validation.Errors.Add($"Expected {expectedInstances} connectable details, found {validation.ConnectableDetailCount}.");
+            if (validation.AssetCount != validation.ExpectedAssetCount)
+                validation.Errors.Add($"Expected {validation.ExpectedAssetCount} generated assets, found {validation.AssetCount}.");
+            if (!validation.EveryInstanceHasOneType)
+                validation.Errors.Add("Every valid instance must have exactly one stable marker-to-type assignment.");
+            if (!validation.HasValidSerializedReferences)
+                validation.Errors.Add("Generated marker, socket, detail or graph references are missing.");
+
+            return validation;
         }
     }
 }

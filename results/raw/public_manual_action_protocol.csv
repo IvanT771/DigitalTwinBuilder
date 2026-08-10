@@ -1,6 +1,10 @@
 stage,unit,actions_per_unit,unit_count,description
-project_setup,model,16,1,Create graph and output containers; attach and link template/base components; save root prefabs
-hierarchy_navigation,extra_depth_level,1,hierarchy_depth_minus_1,Expand the nested hierarchy needed to reach model objects
+output_and_graph_setup,model,6,1,Click Create; choose Folder; confirm output name; click Create; choose AssemblyGraph; confirm graph name
+template_marker_setup,model,4,1,Select model root; click Add Component; choose TemplateAssemblyMarker; drag the graph reference
+assembly_base_setup,model,6,1,Open Hierarchy context menu; choose Create Empty; confirm _AssemblyBase; click Add Component; choose AssemblyBaseLogic; drag the graph reference
+details_container_setup,model,3,1,Open Hierarchy context menu; choose Create Empty; confirm _Details
+root_prefab_persistence,prefab,2,3,Save and confirm the names of the assembly base; details container; and assembly template prefabs
+hierarchy_navigation,expanded_internal_node,1,q,Expand each actually visited internal node; q=h-1 only for the benchmark shared-chain topology
 instance_configuration,instance,16,n,Select object; add and assign DetailMarker; create/link installation connector and movable detail
 type_configuration,type,11,t,Create Detail asset; graph node; references; connector and detail prefabs
 graph_connection,edge,1,t_minus_1,Connect adjacent type nodes in the draft chain
