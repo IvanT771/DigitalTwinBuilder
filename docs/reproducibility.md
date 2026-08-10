@@ -2,12 +2,12 @@
 
 ## Scope
 
-The public, fully runnable target is the synthetic fixture: six valid part
-instances, three reference types and a type-level chain of three nodes/two
-edges. The original drone model is not redistributed. Therefore the drone
-experiment is provenance-preserving (checksum, protocol, raw observations and
-assignments are available), but it is not independently reproducible without
-the same legitimately obtained input file.
+The primary public target is the synthetic authoring-effort generator. It
+creates controlled 3D models with 10-258 objects and hierarchy depths 1-12 and
+measures the full editor generation cycle. A separate six-instance, three-type
+fixture covers grouping and compact end-to-end checks. The exact auxiliary
+transport-object model is not redistributed, so only the synthetic experiments
+are independently runnable from a clean clone.
 
 ## Environment
 
@@ -16,7 +16,8 @@ the same legitimately obtained input file.
 - CPU: AMD Ryzen 5 9600X, 6 cores
 - GPU: NVIDIA GeForce RTX 4070 Ti SUPER
 - RAM: 64 GB
-- warmups: 5; measured runs: 50
+- authoring effort: 1 warmup and 7 measured runs per condition, 10 conditions
+- grouping/end-to-end fixture: 5 warmups and 50 measured runs
 - bootstrap resamples: 2000; bootstrap seed: 20260803
 
 Package versions are fixed in `unity/Packages/manifest.json` and
@@ -32,8 +33,9 @@ benchmarks.
 4. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File
    .\scripts\run-benchmark.ps1`.
 5. Independently run `python ./scripts/analyze-results.py`.
-6. Compare `results/derived/benchmark-summary.json`; 50/50 end-to-end runs
-   must succeed, and the public Combined grouping must have F1=ARI=1.
+6. Compare `results/derived/benchmark-summary.json`; 50/50 compact end-to-end
+   runs and all 70 authoring-effort runs must succeed. The authoring series must
+   cover 10-258 objects and depths 1, 3, 5, 8 and 12.
 7. Optionally run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File
    .\scripts\build-player.ps1` to check runtime/editor separation.
 
@@ -42,6 +44,8 @@ benchmarks.
 - `*_raw.csv`: one row per measured run; no medians are substituted;
 - `*_assignments.csv`: stable part ID, reference type and predicted type;
 - `*_metadata.json`: versions, fixture checksum, seed and run counts;
+- `public_manual_action_protocol.csv`: explicit manual and assisted UI actions;
+- `authoring_effort_summary.csv`: full-cycle medians and calculated time ranges;
 - `drone_analysis_summary.csv`: median, bootstrap CI, F1 and ARI by scenario;
 - `drone_scaling_summary.csv`: prefix timing summaries;
 - `benchmark-summary.json`: machine-readable consolidated results.
@@ -61,8 +65,9 @@ writing output if blocking issues remain.
 
 ## Interpretation boundary
 
-The grouping benchmark is not human authoring time. The end-to-end benchmark is
-machine execution time on the public fixture, not a comparison with manual
-work. The automatic graph is a deterministic type-level scaffold. No result
-establishes physical synchronization, multi-product generality or a validated
-technological assembly sequence.
+The full generation time is measured, while manual time is calculated from the
+declared 2-5 second duration per UI action. This is not a user timing study and
+does not estimate an individual error probability. The automatic graph is a
+deterministic type-level scaffold. No result establishes physical
+synchronization, multi-product generality or a validated technological assembly
+sequence.

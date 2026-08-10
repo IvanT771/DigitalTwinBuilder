@@ -172,6 +172,43 @@ def aggregate_end_to_end(raw_path: Path) -> dict[str, object]:
     }
 
 
+def aggregate_authoring_effort(raw_path: Path) -> list[dict[str, object]]:
+    groups: dict[tuple[int, int, int], list[dict[str, str]]] = defaultdict(list)
+    for row in read_csv(raw_path):
+        key = (int(row["instances"]), int(row["types"]), int(row["hierarchy_depth"]))
+        groups[key].append(row)
+
+    result: list[dict[str, object]] = []
+    for instances, types, hierarchy_depth in sorted(groups):
+        rows = groups[(instances, types, hierarchy_depth)]
+        durations = [float(row["duration_ms"]) for row in rows]
+        median, ci_low, ci_high = bootstrap_median_ci(
+            durations, f"authoring/{instances}/{types}/{hierarchy_depth}"
+        )
+        manual_actions = 19 * instances + 14 * types + hierarchy_depth + 13
+        result.append(
+            {
+                "scenario": rows[0]["scenario"],
+                "instances": instances,
+                "types": types,
+                "hierarchy_depth": hierarchy_depth,
+                "repetitions": len(rows),
+                "successes": sum(int(row["success"]) for row in rows),
+                "created_assets": int(rows[0]["created_assets"]),
+                "median_generation_ms": f"{median:.6f}",
+                "ci95_low_ms": f"{ci_low:.6f}",
+                "ci95_high_ms": f"{ci_high:.6f}",
+                "manual_ui_actions": manual_actions,
+                "manual_time_low_s": manual_actions * 2,
+                "manual_time_high_s": manual_actions * 5,
+                "assisted_ui_actions": 7,
+                "assisted_time_low_s": f"{14 + median / 1000:.6f}",
+                "assisted_time_high_s": f"{35 + median / 1000:.6f}",
+            }
+        )
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--raw", type=Path, default=Path("results/raw"))
@@ -187,11 +224,17 @@ def main() -> None:
     )
     scaling, regression = aggregate_scaling(raw / "drone_scaling_raw.csv")
     end_to_end = aggregate_end_to_end(raw / "public_synthetic_end_to_end_raw.csv")
+    authoring_effort = aggregate_authoring_effort(raw / "public_authoring_effort_raw.csv")
 
     fields = list(drone[0])
     write_csv(output / "drone_analysis_summary.csv", drone, fields)
     write_csv(output / "public_analysis_summary.csv", public, list(public[0]))
     write_csv(output / "drone_scaling_summary.csv", scaling, list(scaling[0]))
+    write_csv(
+        output / "authoring_effort_summary.csv",
+        authoring_effort,
+        list(authoring_effort[0]),
+    )
 
     report = {
         "analysis_version": 1,
@@ -201,6 +244,7 @@ def main() -> None:
         "scaling_regression": regression,
         "public_fixture": public,
         "public_end_to_end": end_to_end,
+        "authoring_effort": authoring_effort,
     }
     output.mkdir(parents=True, exist_ok=True)
     (output / "benchmark-summary.json").write_text(

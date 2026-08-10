@@ -23,7 +23,7 @@ if ($exitCode -ne 0) {
 
 $unityResults = Join-Path $projectPath "BenchmarkResults"
 Get-ChildItem -LiteralPath $unityResults -File | Where-Object {
-    $_.Name -match '^(public_|drone_).*(raw|assignments|metadata).*\.(csv|json)$'
+    $_.Name -match '^(public_|drone_).*(raw|assignments|metadata|manual_action_protocol).*\.(csv|json)$'
 } | Copy-Item -Destination $rawDirectory -Force
 
 & python (Join-Path $PSScriptRoot "analyze-results.py") --raw $rawDirectory --output $derivedDirectory

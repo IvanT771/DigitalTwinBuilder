@@ -227,12 +227,259 @@ namespace DigitalTwinBuilder.Benchmarks.Editor
         }
     }
 
+    /// <summary>
+    /// Измеряет полный цикл генерации на синтетических 3D-моделях разного
+    /// размера и глубины. Одновременно формирует прозрачную оценку числа
+    /// ручных UI-действий для получения того же редакторского результата.
+    /// </summary>
+    public static class AuthoringEffortScalingBenchmark
+    {
+        private const string GeneratedRoot = "Assets/DigitalTwinBuilder/AuthoringEffortGenerated";
+        private const int InstancesPerType = 5;
+        private const int WarmupRuns = 1;
+        private const int MeasuredRuns = 7;
+        private const int AssistedUiActions = 7;
+        private const int SecondsPerActionLow = 2;
+        private const int SecondsPerActionHigh = 5;
+
+        private static readonly int[] InstanceCounts = { 10, 25, 50, 100, 200, 258 };
+        private static readonly int[] HierarchyDepths = { 1, 3, 5, 8, 12 };
+
+        [MenuItem("Tools/DigitalTwinBuilder/Benchmarks/Run authoring effort scaling benchmark")]
+        public static void Run()
+        {
+            var raw = new StringBuilder(
+                "scenario,instances,types,hierarchy_depth,repetition,duration_ms,created_assets,nodes,edges,success\n");
+            var summary = new StringBuilder(
+                "scenario,instances,types,hierarchy_depth,median_duration_ms,min_duration_ms,max_duration_ms," +
+                "manual_ui_actions,manual_time_low_s,manual_time_high_s,assisted_ui_actions," +
+                "assisted_time_low_s,assisted_time_high_s\n");
+
+            AssetDatabase.DeleteAsset(GeneratedRoot);
+            try
+            {
+                foreach (var instanceCount in InstanceCounts)
+                    RunCondition(instanceCount, 3, raw, summary);
+
+                foreach (var hierarchyDepth in HierarchyDepths)
+                {
+                    if (hierarchyDepth != 3)
+                        RunCondition(100, hierarchyDepth, raw, summary);
+                }
+
+                AnalysisBenchmark.WriteText("public_authoring_effort_raw.csv", raw.ToString());
+                AnalysisBenchmark.WriteText("public_authoring_effort_summary.csv", summary.ToString());
+                AnalysisBenchmark.WriteText("public_manual_action_protocol.csv", BuildManualActionProtocol());
+                AnalysisBenchmark.WriteMetadata("authoring_effort", WarmupRuns, MeasuredRuns);
+                Debug.Log($"AUTHORING_EFFORT_BENCHMARK_COMPLETE conditions=10 samples={10 * MeasuredRuns}");
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(GeneratedRoot);
+                AssetDatabase.Refresh();
+            }
+        }
+
+        private static void RunCondition(
+            int instanceCount,
+            int hierarchyDepth,
+            StringBuilder raw,
+            StringBuilder summary)
+        {
+            var scenario = $"objects_{instanceCount:D3}_depth_{hierarchyDepth:D2}";
+            var typeCount = Mathf.CeilToInt(instanceCount / (float)InstancesPerType);
+            var root = CreateSyntheticModel(instanceCount, hierarchyDepth);
+
+            try
+            {
+                AssetDatabase.DeleteAsset(GeneratedRoot);
+                var graph = CreateGraph();
+
+                for (var warmup = 0; warmup < WarmupRuns; warmup++)
+                    ExecuteAndValidate(root, graph, instanceCount, typeCount);
+
+                var durations = new double[MeasuredRuns];
+                for (var repetition = 0; repetition < MeasuredRuns; repetition++)
+                {
+                    var stopwatch = Stopwatch.StartNew();
+                    var result = ExecuteAndValidate(root, graph, instanceCount, typeCount);
+                    stopwatch.Stop();
+                    durations[repetition] = stopwatch.Elapsed.TotalMilliseconds;
+
+                    raw.AppendJoin(",", new[]
+                    {
+                        scenario,
+                        instanceCount.ToString(CultureInfo.InvariantCulture),
+                        typeCount.ToString(CultureInfo.InvariantCulture),
+                        hierarchyDepth.ToString(CultureInfo.InvariantCulture),
+                        repetition.ToString(CultureInfo.InvariantCulture),
+                        AnalysisBenchmark.Format(durations[repetition]),
+                        result.CreatedAssetPaths.Count.ToString(CultureInfo.InvariantCulture),
+                        result.GraphValidation.NodeCount.ToString(CultureInfo.InvariantCulture),
+                        result.GraphValidation.EdgeCount.ToString(CultureInfo.InvariantCulture),
+                        "1"
+                    }).AppendLine();
+                }
+
+                var manualActions = CountManualUiActions(instanceCount, typeCount, hierarchyDepth);
+                var medianMachineSeconds = Median(durations) / 1000d;
+                summary.AppendJoin(",", new[]
+                {
+                    scenario,
+                    instanceCount.ToString(CultureInfo.InvariantCulture),
+                    typeCount.ToString(CultureInfo.InvariantCulture),
+                    hierarchyDepth.ToString(CultureInfo.InvariantCulture),
+                    AnalysisBenchmark.Format(Median(durations)),
+                    AnalysisBenchmark.Format(durations.Min()),
+                    AnalysisBenchmark.Format(durations.Max()),
+                    manualActions.ToString(CultureInfo.InvariantCulture),
+                    (manualActions * SecondsPerActionLow).ToString(CultureInfo.InvariantCulture),
+                    (manualActions * SecondsPerActionHigh).ToString(CultureInfo.InvariantCulture),
+                    AssistedUiActions.ToString(CultureInfo.InvariantCulture),
+                    AnalysisBenchmark.Format(AssistedUiActions * SecondsPerActionLow + medianMachineSeconds),
+                    AnalysisBenchmark.Format(AssistedUiActions * SecondsPerActionHigh + medianMachineSeconds)
+                }).AppendLine();
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static AssemblyGenerationResult ExecuteAndValidate(
+            GameObject root,
+            AssemblyGraph graph,
+            int expectedInstances,
+            int expectedTypes)
+        {
+            var result = CreatorAssembly.BuildDraft(new AssemblyGenerationRequest
+            {
+                InputRoot = root,
+                AssemblyGraph = graph,
+                GroupingStrategy = DetailGroupingStrategy.Combined,
+                OutputPolicy = ExistingOutputPolicy.ReplaceOwnedOutput,
+                GenerateAssets = true
+            });
+
+            if (!result.Succeeded)
+                throw new InvalidOperationException(string.Join("\n", result.Errors.Select(error => error.Message)));
+            if (result.AnalysisReport.Parts.Count != expectedInstances ||
+                result.AnalysisReport.Groups.Count != expectedTypes)
+            {
+                throw new InvalidOperationException(
+                    $"Unexpected benchmark result: expected {expectedInstances} instances/{expectedTypes} types, " +
+                    $"received {result.AnalysisReport.Parts.Count}/{result.AnalysisReport.Groups.Count}.");
+            }
+
+            return result;
+        }
+
+        private static GameObject CreateSyntheticModel(int instanceCount, int hierarchyDepth)
+        {
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(SyntheticAssemblyFixtureFactory.FixtureMeshPath);
+            if (mesh == null)
+                throw new InvalidOperationException("Public synthetic mesh is missing. Create the fixture first.");
+
+            var root = new GameObject($"TransportObject_{instanceCount}_{hierarchyDepth}");
+            var parent = root.transform;
+            for (var depth = 1; depth < hierarchyDepth; depth++)
+            {
+                var container = new GameObject($"HierarchyLevel_{depth:D2}");
+                container.transform.SetParent(parent, false);
+                parent = container.transform;
+            }
+
+            for (var index = 0; index < instanceCount; index++)
+            {
+                var typeIndex = index / InstancesPerType;
+                var instanceIndex = index % InstancesPerType + 1;
+                var part = new GameObject($"Component{EncodeLetters(typeIndex)}_{instanceIndex:D3}");
+                part.transform.SetParent(parent, false);
+                part.transform.localPosition = new Vector3(index % 20, index / 20, typeIndex * 0.01f);
+                part.AddComponent<MeshFilter>().sharedMesh = mesh;
+                part.AddComponent<MeshRenderer>();
+            }
+
+            return root;
+        }
+
+        private static AssemblyGraph CreateGraph()
+        {
+            var data = GeneratedRoot + "/AssemblyData";
+            var details = GeneratedRoot + "/Details";
+            var connectors = GeneratedRoot + "/Connectors";
+            var assemblyBase = GeneratedRoot + "/AssemblyBase";
+            foreach (var folder in new[] { GeneratedRoot, data, details, connectors, assemblyBase })
+                CreatorUtility.EnsureAssetFolder(folder);
+
+            var graph = ScriptableObject.CreateInstance<AssemblyGraph>();
+            AssetDatabase.CreateAsset(graph, data + "/AssemblyGraph.asset");
+            graph.Initialize(details, assemblyBase, data, connectors, GeneratedRoot + "/AssemblyTemplate.prefab");
+            EditorUtility.SetDirty(graph);
+            AssetDatabase.SaveAssets();
+            return graph;
+        }
+
+        private static int CountManualUiActions(int instances, int types, int hierarchyDepth)
+        {
+            const int fixedSetupActions = 16;
+            const int configurationActionsPerInstance = 16;
+            const int configurationActionsPerType = 11;
+            const int verificationActionsPerInstance = 3;
+
+            var hierarchyExpansionActions = Math.Max(0, hierarchyDepth - 1);
+            var graphConnectionActions = Math.Max(0, types - 1);
+            var graphVerificationActions = Math.Max(0, 2 * types - 1);
+            return fixedSetupActions + hierarchyExpansionActions +
+                   configurationActionsPerInstance * instances +
+                   configurationActionsPerType * types +
+                   graphConnectionActions +
+                   verificationActionsPerInstance * instances +
+                   graphVerificationActions;
+        }
+
+        private static string BuildManualActionProtocol()
+        {
+            var output = new StringBuilder("stage,unit,actions_per_unit,unit_count,description\n");
+            output.AppendLine("project_setup,model,16,1,Create graph and output containers; attach and link template/base components; save root prefabs");
+            output.AppendLine("hierarchy_navigation,extra_depth_level,1,hierarchy_depth_minus_1,Expand the nested hierarchy needed to reach model objects");
+            output.AppendLine("instance_configuration,instance,16,n,Select object; add and assign DetailMarker; create/link installation connector and movable detail");
+            output.AppendLine("type_configuration,type,11,t,Create Detail asset; graph node; references; connector and detail prefabs");
+            output.AppendLine("graph_connection,edge,1,t_minus_1,Connect adjacent type nodes in the draft chain");
+            output.AppendLine("instance_verification,instance,3,n,Inspect marker type; connector type; movable detail reference");
+            output.AppendLine("graph_verification,type_and_edge,1,2t_minus_1,Inspect type nodes and graph connections");
+            output.AppendLine("assisted_workflow,model,7,1,Click Tools; choose DigitalTwinBuilder; assign the 3D model; run preflight; start generation; select the output folder; confirm the folder");
+            return output.ToString();
+        }
+
+        private static string EncodeLetters(int value)
+        {
+            var output = string.Empty;
+            do
+            {
+                output = (char)('A' + value % 26) + output;
+                value = value / 26 - 1;
+            } while (value >= 0);
+            return output;
+        }
+
+        private static double Median(IEnumerable<double> source)
+        {
+            var values = source.OrderBy(value => value).ToArray();
+            var middle = values.Length / 2;
+            return values.Length % 2 == 0
+                ? (values[middle - 1] + values[middle]) / 2d
+                : values[middle];
+        }
+    }
+
     public static class ReproducibleBenchmarkRunner
     {
         public static void RunAll()
         {
             AnalysisBenchmark.Run();
             EndToEndGenerationBenchmark.Run();
+            AuthoringEffortScalingBenchmark.Run();
         }
     }
 
